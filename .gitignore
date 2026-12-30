@@ -1,0 +1,31 @@
+# Dependencies and generated output
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Local app data and logs
+*.db
+*.sqlite3
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

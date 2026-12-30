@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createLiveSessionWithClient,
-  type LiveAuthTokenCreateParameters,
   type LiveInteractionCreateParameters,
   type LiveInteractionsClient
 } from "./live-session";
@@ -12,8 +11,7 @@ describe("createLiveSessionWithClient", () => {
       id: "live_interaction_123"
     }));
     const createAuthToken = vi.fn(async (
-      _interactionId: string,
-      _parameters: LiveAuthTokenCreateParameters
+      _interactionId: string
     ) => ({
       auth_token: "auth_tokens/temporary-token"
     }));
@@ -31,9 +29,9 @@ describe("createLiveSessionWithClient", () => {
     const interactionParameters = createInteraction.mock.calls[0]?.[0];
     expect(interactionParameters).toEqual(expect.objectContaining({
       model: "gemini-live-1",
-      store: false,
-      api_version: "v1beta"
+      store: false
     }));
+    expect(interactionParameters).not.toHaveProperty("api_version");
     expect(interactionParameters).not.toHaveProperty("input");
     expect(interactionParameters?.system_instruction).toContain("JARVIS");
     expect(interactionParameters?.tools).toEqual([expect.objectContaining({
@@ -43,10 +41,8 @@ describe("createLiveSessionWithClient", () => {
     expect(interactionParameters?.generation_config.speech_config).toEqual([
       { voice: "Charon", language: "en-US" }
     ]);
-    expect(createAuthToken).toHaveBeenCalledWith(
-      "live_interaction_123",
-      { api_version: "v1beta" }
-    );
+    expect(createAuthToken).toHaveBeenCalledWith("live_interaction_123");
+    expect(createAuthToken.mock.calls[0]).toHaveLength(1);
     expect(result).toEqual({
       interactionId: "live_interaction_123",
       authToken: "auth_tokens/temporary-token"

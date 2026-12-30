@@ -1,6 +1,9 @@
-import { ArrowUpRight, Bot, Clock3, ListTodo, Mic2, Monitor, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, Bot, Mic2, Monitor, ShieldCheck, Sparkles } from "lucide-react";
 import { VoiceControls } from "./VoiceControls";
 import { ChatPanel } from "./ChatPanel";
+import { TaskSummaryPanel } from "./TaskSummaryPanel";
+import { ActivityPanel } from "./ActivityPanel";
+import { ApprovalCenter } from "@/features/actions/ApprovalCenter";
 
 const modules = [
   { label: "Gemini reasoning", detail: "AI brain", status: "Configuration required", Icon: Bot },
@@ -23,38 +26,6 @@ function AgentStatusPanel() {
             <span className="module-state">{status}</span>
           </div>
         ))}
-      </div>
-    </section>
-  );
-}
-
-function TaskSummaryPanel() {
-  return (
-    <section className="panel-card task-panel" aria-labelledby="task-queue-heading">
-      <div className="panel-heading">
-        <div><span className="panel-eyebrow">EXECUTION</span><h2 id="task-queue-heading">Task queue</h2></div>
-        <ListTodo size={18} className="panel-heading-icon" aria-hidden="true" />
-      </div>
-      <div className="empty-state empty-state--compact">
-        <span className="empty-state-icon"><ListTodo size={19} aria-hidden="true" /></span>
-        <strong>No active tasks</strong>
-        <p>Tasks will appear here when the Gemini control layer is connected.</p>
-      </div>
-    </section>
-  );
-}
-
-function ActivityPanel() {
-  return (
-    <section className="panel-card activity-panel" aria-labelledby="recent-activity-heading">
-      <div className="panel-heading">
-        <div><span className="panel-eyebrow">AUDIT TRAIL</span><h2 id="recent-activity-heading">Recent activity</h2></div>
-        <Clock3 size={18} className="panel-heading-icon" aria-hidden="true" />
-      </div>
-      <div className="empty-state empty-state--compact">
-        <span className="empty-state-icon"><Clock3 size={19} aria-hidden="true" /></span>
-        <strong>Your activity log is clear</strong>
-        <p>Requests, approvals, and completed actions will be recorded here.</p>
       </div>
     </section>
   );
@@ -90,13 +61,14 @@ export function OverviewPanel() {
       </section>
 
       <ChatPanel />
+      <ApprovalCenter />
 
       <div className="overview-panels">
         <AgentStatusPanel />
         <TaskSummaryPanel />
         <ActivityPanel />
       </div>
-      <p className="overview-footnote"><span className="footnote-line" />Actions remain disabled until the Gemini and Windows companion services are connected.</p>
+      <p className="overview-footnote"><span className="footnote-line" />Only registered local app actions are available in this first release; other actions remain blocked.</p>
     </div>
   );
 }

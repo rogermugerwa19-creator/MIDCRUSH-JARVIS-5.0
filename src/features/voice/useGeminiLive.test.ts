@@ -292,4 +292,44 @@ describe("Gemini Live controller lifecycle", () => {
     await controller.stop();
   });
 
+
+  it("clears an unconfirmed desktop action when the Live receive stream fails", async () => {
+    const stopTrack = vi.fn();
+    const cancel = vi.fn(async () => undefined);
+    const controller = createGeminiLiveController({
+      getUserMedia: async () => ({ getTracks: () => [{ stop: stopTrack, enabled: true }] }),
+      requestSession: async () => ({
+        interactionId: "live_interaction_123",
+        authToken: "temporary-token",
+        model: "gemini-live-1"
+      }),
+      connect: async () => ({
+        async *receive() {
+          yield {
+            event_type: "function_call",
+            call_id: "call_voice_notepad_456",
+            name: "open_supported_app",
+            args: { appId: "notepad" }
+          };
+          throw new Error("Connection lost after function call.");
+        },
+        send: vi.fn(async () => undefined),
+        cancel,
+        detach: vi.fn()
+      })
+    });
+
+    await controller.start();
+    await vi.waitFor(() => {
+      expect(controller.getSnapshot().status).toBe("error");
+    });
+
+    expect(controller.getSnapshot().pendingAction).toBeNull();
+    expect(controller.getSnapshot().error).toContain("Connection lost");
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(stopTrack).toHaveBeenCalledTimes(1);
+    await controller.dispose();
+  });
+
 });
+

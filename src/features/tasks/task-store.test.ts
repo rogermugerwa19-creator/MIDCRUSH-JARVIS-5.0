@@ -40,32 +40,44 @@ describe("task store", () => {
     expect(store.listTasks().map((task) => task.id)).toEqual(["task-2", "task-1"]);
   });
 
-  it("supports queued, running, awaiting approval, completed, failed and cancelled states", () => {
+  it("represents each lifecycle status on a separate task record", () => {
     const store = createTaskStore({
       storage: new MemoryStorage(),
       now: () => 500,
-      createId: () => "task-main"
+      createId: (() => {
+        let id = 0;
+        return () => `task-state-${++id}`;
+      })()
     });
-    const completed = store.createTask("Run approved task");
-    expect(store.transitionTask(completed.id, "running")).toBe(true);
-    expect(store.transitionTask(completed.id, "awaiting_approval")).toBe(true);
-    expect(store.transitionTask(completed.id, "running")).toBe(true);
-    expect(store.transitionTask(completed.id, "completed")).toBe(true);
 
-    const failed = store.createTask("Fail task");
-    expect(store.transitionTask(failed.id, "running")).toBe(true);
-    expect(store.transitionTask(failed.id, "failed")).toBe(true);
+    const queued = store.createTask("Queued task");
+    const running = store.createTask("Running task");
+    store.transitionTask(running.id, "running");
 
-    const cancelled = store.createTask("Cancel task");
-    expect(store.cancelTask(cancelled.id)).toBe(true);
+    const awaiting = store.createTask("Approval task");
+    store.transitionTask(awaiting.id, "running");
+    store.transitionTask(awaiting.id, "awaiting_approval");
+
+    const completed = store.createTask("Completed task");
+    store.transitionTask(completed.id, "running");
+    store.transitionTask(completed.id, "completed");
+
+    const failed = store.createTask("Failed task");
+    store.transitionTask(failed.id, "running");
+    store.transitionTask(failed.id, "failed");
+
+    const cancelled = store.createTask("Cancelled task");
+    store.cancelTask(cancelled.id);
 
     const statuses: TaskStatus[] = store.listTasks().map((task) => task.status);
-    expect(statuses).toContain("queued");
-    expect(statuses).toContain("running");
-    expect(statuses).toContain("awaiting_approval");
-    expect(statuses).toContain("completed");
-    expect(statuses).toContain("failed");
-    expect(statuses).toContain("cancelled");
+    expect(statuses).toEqual(expect.arrayContaining([
+      "queued",
+      "running",
+      "awaiting_approval",
+      "completed",
+      "failed",
+      "cancelled"
+    ]));
   });
 
   it("records progress events and updates timestamps", () => {

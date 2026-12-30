@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("connections hub distinguishes configured core services from planned providers", async ({ page }) => {
   await page.goto("/connections");
 
-  await expect(page.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connections hub", level: 1 })).toBeVisible();
   await expect(page.getByText("Gemini text", { exact: true })).toBeVisible();
   await expect(page.getByText("Gemini Live voice", { exact: true })).toBeVisible();
   await expect(page.getByText("Windows companion", { exact: true })).toBeVisible();

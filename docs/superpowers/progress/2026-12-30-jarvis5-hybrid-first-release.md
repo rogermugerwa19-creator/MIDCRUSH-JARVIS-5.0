@@ -59,3 +59,9 @@
 - Browser flow added: mock the local companion API, pair with a test token, open Notepad by app ID, verify the task completion record, disconnect, verify the token clears, and confirm the task is visible on the Tasks page.
 - Security note: the pairing token is held only in React component memory and is not written to browser storage. The companion client refuses non-loopback URLs.
 - Verification pending: latest GitHub Actions run #53 is queued while runner assignment is delayed. Keep Task 6 open until unit tests, production build, full Playwright suite, companion tests, and audit pass. A real Windows pairing/launch check remains necessary for Task 5 platform-specific behavior.
+
+- Session refinement: the pairing token is held in the root React provider, so it survives in-app navigation but is cleared by a full page refresh or explicit disconnect. The browser test checks that the token is absent from localStorage.
+- Overview refinement: companion connection state is shown in the live module list; recent task events are displayed in Activity; task queue and approval center share the same provider as Settings and Tasks.
+- Companion first-run browser test: mock the local API with the exact Playwright origin, pair, open Notepad, navigate across pages, reload to verify token clearing, disconnect, and check the saved task history.
+- Additional guard: companion app launch remains disabled until the task store has hydrated from local browser storage.
+- Current gate: wait for a successful CI run of the latest feature branch commit. Do not mark Tasks 4, 5, or 6 done on the basis of local tests alone. A real Windows desktop check remains pending.

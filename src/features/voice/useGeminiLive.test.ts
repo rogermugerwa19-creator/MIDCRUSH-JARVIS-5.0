@@ -35,7 +35,7 @@ describe("Gemini Live controller lifecycle", () => {
     await controller.start();
 
     expect(controller.getSnapshot().status).toBe("error");
-    expect(controller.getSnapshot().error).toContain("microphone");
+    expect(controller.getSnapshot().error?.toLowerCase()).toContain("microphone");
     expect(requestSession).not.toHaveBeenCalled();
     expect(connect).not.toHaveBeenCalled();
   });
@@ -85,4 +85,24 @@ describe("Gemini Live controller lifecycle", () => {
 
     await controller.stop();
   });
+
+  it("releases the microphone when the controller is disposed", async () => {
+    const stopTrack = vi.fn();
+    const controller = createGeminiLiveController({
+      getUserMedia: async () => ({ getTracks: () => [{ stop: stopTrack, enabled: true }] }),
+      requestSession: async () => ({
+        interactionId: "live_interaction_123",
+        authToken: "temporary-token",
+        model: "gemini-live-1"
+      }),
+      connect: async () => fakeSession()
+    });
+
+    await controller.start();
+    await controller.dispose();
+
+    expect(stopTrack).toHaveBeenCalledTimes(1);
+    expect(controller.getSnapshot().status).toBe("disconnected");
+  });
+
 });

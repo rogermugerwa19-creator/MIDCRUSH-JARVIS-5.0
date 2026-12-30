@@ -38,4 +38,51 @@ describe("ChatRequestSchema", () => {
       apiKey: "should-not-be-sent"
     }).success).toBe(false);
   });
+
+  it("accepts a function result only for the registered desktop app tool", () => {
+    const result = ChatRequestSchema.safeParse({
+      previousInteractionId: "interaction_12345678",
+      functionResults: [{
+        name: "open_supported_app",
+        callId: "call_12345678",
+        result: "Notepad was opened successfully."
+      }]
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects function results for unregistered tools and arbitrary result fields", () => {
+    expect(ChatRequestSchema.safeParse({
+      previousInteractionId: "interaction_12345678",
+      functionResults: [{
+        name: "run_powershell",
+        callId: "call_12345678",
+        result: "anything"
+      }]
+    }).success).toBe(false);
+
+    expect(ChatRequestSchema.safeParse({
+      previousInteractionId: "interaction_12345678",
+      functionResults: [{
+        name: "open_supported_app",
+        callId: "call_12345678",
+        result: "opened",
+        command: "powershell"
+      }]
+    }).success).toBe(false);
+  });
+
+  it("does not accept a new message and function results in the same request", () => {
+    expect(ChatRequestSchema.safeParse({
+      message: "Open Notepad.",
+      previousInteractionId: "interaction_12345678",
+      functionResults: [{
+        name: "open_supported_app",
+        callId: "call_12345678",
+        result: "opened"
+      }]
+    }).success).toBe(false);
+  });
+
 });

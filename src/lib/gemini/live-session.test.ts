@@ -40,6 +40,9 @@ describe("createLiveSessionWithClient", () => {
       type: "function",
       name: "open_supported_app"
     })]);
+    expect(interactionParameters?.generation_config.speech_config).toEqual([
+      { voice: "Charon", language: "en-US" }
+    ]);
     expect(createAuthToken).toHaveBeenCalledWith(
       "live_interaction_123",
       { api_version: "v1beta" }

@@ -16,7 +16,8 @@ function fakeSession() {
     receive,
     cancel: vi.fn(async () => {
       finish?.();
-    })
+    }),
+    detach: vi.fn()
   };
 }
 
@@ -111,6 +112,7 @@ describe("Gemini Live controller lifecycle", () => {
     const stream = { getTracks: () => [track] };
     const firstDetached = vi.fn();
     const secondCancelled = vi.fn(async () => undefined);
+    const receivedConnections: Array<{ credentials: unknown; stream: unknown }> = [];
     let notifyReconnect: (() => void) | undefined;
     const reconnectStarted = new Promise<void>((resolve) => {
       notifyReconnect = resolve;
@@ -126,6 +128,7 @@ describe("Gemini Live controller lifecycle", () => {
     };
     const secondConnection = {
       async *receive() {
+        notifyReconnect?.();
         await new Promise<void>(() => undefined);
       },
       cancel: secondCancelled,
@@ -139,10 +142,10 @@ describe("Gemini Live controller lifecycle", () => {
         authToken: "temporary-token",
         model: "gemini-live-1"
       }),
-      connect: async () => {
+      connect: async (credentials, receivedStream) => {
         connectCount += 1;
+        receivedConnections.push({ credentials, stream: receivedStream });
         if (connectCount === 1) return firstConnection;
-        notifyReconnect?.();
         return secondConnection;
       }
     });
@@ -152,6 +155,8 @@ describe("Gemini Live controller lifecycle", () => {
 
     expect(firstDetached).toHaveBeenCalledTimes(1);
     expect(connectCount).toBe(2);
+    expect(receivedConnections[1]?.credentials).toEqual(receivedConnections[0]?.credentials);
+    expect(receivedConnections[1]?.stream).toBe(stream);
     expect(stopTrack).not.toHaveBeenCalled();
     expect(controller.getSnapshot().status).toBe("connecting");
 

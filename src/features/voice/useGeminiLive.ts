@@ -35,6 +35,7 @@ export type MediaStreamLike = {
 export type LiveConnectionLike = {
   receive: () => AsyncIterable<unknown>;
   cancel: () => Promise<void>;
+  detach: () => void | Promise<void>;
 };
 
 type GeminiLiveControllerDependencies = Readonly<{
@@ -90,36 +91,76 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
     return () => listeners.delete(listener);
   };
 
+  const releaseAfterFailure = (stream: MediaStreamLike, activeAttempt: number, error: unknown): void => {
+    if (activeAttempt !== attempt || mediaStream !== stream) return;
+    connection = null;
+    mediaStream = null;
+    stopTracks(stream);
+    publish({ ...snapshot, status: "error", error: errorMessage(error), muted: false });
+  };
+
   const consumeEvents = async (
     activeConnection: LiveConnectionLike,
-    activeAttempt: number
+    activeAttempt: number,
+    credentials: LiveSessionResponse,
+    activeStream: MediaStreamLike,
+    audioElement: HTMLAudioElement | null
   ): Promise<void> => {
     try {
-      for await (const event of activeConnection.receive()) {
+      for await (const rawEvent of activeConnection.receive()) {
         if (connection !== activeConnection || attempt !== activeAttempt) {
           return;
         }
 
-        publish(reduceLiveEvent(snapshot, event as Parameters<typeof reduceLiveEvent>[1]));
+        const event = rawEvent as Parameters<typeof reduceLiveEvent>[1];
+        publish(reduceLiveEvent(snapshot, event));
+
+        if (event.event_type === "interaction.requires_reconnection") {
+          // The server asks this browser transport to reconnect. Keep the
+          // microphone stream alive and resume the same interaction/token.
+          await activeConnection.detach();
+
+          if (connection === activeConnection) {
+            connection = null;
+          }
+          if (activeAttempt !== attempt || mediaStream !== activeStream) {
+            return;
+          }
+
+          publish({ ...snapshot, status: "connecting", error: null });
+          const reconnected = await dependencies.connect(credentials, activeStream, audioElement);
+
+          if (activeAttempt !== attempt || mediaStream !== activeStream) {
+            await reconnected.cancel().catch(() => undefined);
+            return;
+          }
+
+          connection = reconnected;
+          void consumeEvents(
+            reconnected,
+            activeAttempt,
+            credentials,
+            activeStream,
+            audioElement
+          );
+          return;
+        }
       }
 
       if (connection === activeConnection && attempt === activeAttempt) {
         connection = null;
-        const currentStream = mediaStream;
-        mediaStream = null;
-        stopTracks(currentStream);
+        if (mediaStream === activeStream) {
+          mediaStream = null;
+          stopTracks(activeStream);
+        }
 
         if (snapshot.status !== "error") {
           publish({ ...snapshot, status: "disconnected", muted: false });
         }
       }
     } catch (error) {
-      if (connection === activeConnection && attempt === activeAttempt) {
-        connection = null;
-        const currentStream = mediaStream;
-        mediaStream = null;
-        stopTracks(currentStream);
-        publish({ ...snapshot, status: "error", error: errorMessage(error) });
+      if (activeAttempt === attempt && mediaStream === activeStream) {
+        releaseAfterFailure(activeStream, activeAttempt, error);
       }
     }
   };
@@ -185,7 +226,13 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
       }
 
       connection = createdConnection;
-      void consumeEvents(createdConnection, thisAttempt);
+      void consumeEvents(
+        createdConnection,
+        thisAttempt,
+        credentials,
+        acquiredStream,
+        audioElement
+      );
     } catch (error) {
       if (thisAttempt === attempt) {
         if (mediaStream === acquiredStream) {

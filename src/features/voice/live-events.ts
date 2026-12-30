@@ -112,6 +112,8 @@ export function reduceLiveEvent(
       return { ...current, status: "listening" };
 
     case "interaction.requires_reconnection":
+      return { ...current, status: "connecting", error: null };
+
     case "interaction.completed":
     case "interaction.cancelled":
       return { ...current, status: "disconnected" };

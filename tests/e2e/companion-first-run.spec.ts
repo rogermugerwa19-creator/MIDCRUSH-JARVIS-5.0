@@ -66,6 +66,8 @@ test("first-run flow pairs the Windows companion, opens Notepad, and records a t
   await page.getByRole("textbox", { name: "Companion pairing token" }).fill("test-pairing-token");
   await page.getByRole("button", { name: "Connect" }).click();
   await expect(page.getByText("Connected")).toBeVisible();
+  const localStorageValues = await page.evaluate(() => Object.values(localStorage).join("\\n"));
+  expect(localStorageValues).not.toContain("test-pairing-token");
 
   await page.getByRole("button", { name: "Open Notepad" }).click();
   await expect(page.locator(".companion-action-message")).toContainText("Notepad was opened");

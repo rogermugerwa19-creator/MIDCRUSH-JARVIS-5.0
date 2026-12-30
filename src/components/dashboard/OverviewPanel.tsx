@@ -1,14 +1,14 @@
-import { ArrowUpRight, Bot, Mic2, Monitor, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, Bot, Mic2, ShieldCheck, Sparkles } from "lucide-react";
 import { VoiceControls } from "./VoiceControls";
 import { ChatPanel } from "./ChatPanel";
 import { TaskSummaryPanel } from "./TaskSummaryPanel";
 import { ActivityPanel } from "./ActivityPanel";
 import { ApprovalCenter } from "@/features/actions/ApprovalCenter";
+import { CompanionStatusRow } from "@/features/companion/CompanionStatusRow";
 
 const modules = [
   { label: "Gemini reasoning", detail: "AI brain", status: "Configuration required", Icon: Bot },
   { label: "Gemini Live voice", detail: "Voice engine", status: "Not connected", Icon: Mic2 },
-  { label: "Windows companion", detail: "Desktop bridge", status: "Not paired", Icon: Monitor }
 ];
 
 function AgentStatusPanel() {
@@ -26,6 +26,7 @@ function AgentStatusPanel() {
             <span className="module-state">{status}</span>
           </div>
         ))}
+        <CompanionStatusRow />
       </div>
     </section>
   );

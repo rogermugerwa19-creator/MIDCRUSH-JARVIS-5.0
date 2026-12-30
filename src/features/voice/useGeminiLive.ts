@@ -4,6 +4,7 @@ import {
   GoogleGenAI,
   InteractionWebRTCTransport
 } from "@google/genai";
+import { createLiveConnectParameters } from "./live-transport";
 import {
   useCallback,
   useEffect,
@@ -452,7 +453,7 @@ export function useGeminiLive() {
 
         const liveConnection = await client.interactions.connect(
           credentials.interactionId,
-          { transport, api_version: "v1beta" },
+          createLiveConnectParameters(transport),
           { timeout_ms: 30_000 }
         );
 

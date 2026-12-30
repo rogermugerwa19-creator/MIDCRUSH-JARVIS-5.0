@@ -8,23 +8,28 @@
 
 ## Task 1 — web and companion foundations — DONE
 
-- RED: companion health test failed to import `jarvis_companion.main` because the module did not exist (GitHub Actions run 52830707274, companion job).
-- RED: web health test failed to import `src/app/api/health/route` because the route did not exist (GitHub Actions run 52830707274, web job).
-- GREEN implementation added: `companion/jarvis_companion/api.py` and `main.py` (loopback host 127.0.0.1, port 8765).
-- GREEN implementation added: `src/app/api/health/route.ts`.
-- Verification: GitHub Actions run 52836832849 — web unit suite passed, production dashboard build passed, Chromium browser smoke tests passed, companion test passed, and `npm audit --audit-level=moderate` reported 0 vulnerabilities.
+- RED: companion and web health imports failed before their modules existed.
+- GREEN: FastAPI companion health and Next.js API health endpoints added.
+- Verification: GitHub Actions run 52836832849 — web unit suite, production build, browser tests, companion test passed; npm audit reported 0 vulnerabilities.
 
 ## Task 2 — reference-inspired dashboard shell — DONE
 
-- RED: after enabling TSX discovery, GitHub Actions run 52835504522 failed because `AppShell` and `JarvisOrb` were not implemented; existing health test passed and the expected component imports were missing.
-- Test discovery correction: Vitest's original `src/**/*.test.ts` pattern excluded the planned TSX component tests. The config now includes both `.test.ts` and `.test.tsx` files; the canonical new unit tests use `.test.ts` files.
-- GREEN implementation: Next.js root layout; seven dashboard routes; responsive navigation; CSS animated JARVIS orb with five typed states; overview status, task, and activity panels; dark/light toggle; Playwright browser smoke tests.
-- Verification: GitHub Actions run 52836470939 — 7 unit tests passed, Next production build passed, and 2 Chromium smoke tests passed, including all seven destinations, 390px narrow layout, and light-theme control.
-- Security follow-up: Vitest was upgraded from 3.x to 5.1.2 and Node engine raised to >=22.12; CI now blocks on moderate-or-higher dependency advisories. GitHub Actions run 52836832849 completed all jobs successfully and reported 0 vulnerabilities.
-- Ruling: keep the security audit gating CI rather than suppressing its result. The initial audit exposed a critical transitive `tinypool` advisory and moderate `@vitest/mocker` advisories. The approved version upgrade resolved the audit; do not use `npm audit fix --force` blindly.
+- RED: component tests failed before AppShell and JarvisOrb existed.
+- GREEN: Next.js root layout; seven dashboard destinations; responsive navigation; animated orb with five typed states; overview status/task/activity panels; theme toggle; Playwright tests.
+- Verification: GitHub Actions run 52836470939 — 7 unit tests, production build, 2 Chromium tests, companion health and audit passed.
+- Security ruling: keep moderate-level npm audit blocking CI. Upgraded Vitest to 5.1.2 and Node to >=22.12 after audit found a critical transitive worker advisory; the patched tree has 0 vulnerabilities.
 
-## Task 3 — Gemini text reasoning and action-safety contract
+## Task 3 — Gemini text reasoning and action-safety contract — DONE
 
-- RED: GitHub Actions run 52837089272 — new schema, action-policy, and chat-handler test files failed to import their missing modules as expected; the existing 7 tests remained green.
-- Implementation in progress: strict request schema, action-risk registry, dependency-injected chat handler, server-only Gemini client, and overview chat panel.
-- Privacy ruling: text conversation continuation passes Gemini's previous interaction ID. The SDK requires stored interactions for this feature, so the route will set `store: true`; disclose that prompts and conversation state are processed and retained by Google's Interactions service. Gemini Live voice will use the separate live-session policy in Task 4.
+- RED: GitHub Actions run 52837089272 failed on the expected missing schema, policy and handler modules.
+- GREEN: strict Zod request schema, action-risk registry, server-only Gemini client, sanitized dependency-injected chat handler, Interactions API route, and overview text chat panel.
+- Privacy ruling: text-chat interactions use `store: true` and pass previous interaction IDs for continuity. UI and README disclose that the text chat is processed by Google's service and conversation state is retained for continuity.
+- Ruling: Google Interactions calls are pinned to `v1beta`; Vitest alias resolution is configured explicitly.
+- Verification: GitHub Actions run 52840307664 — 21 unit tests passed; production build passed; both Chromium checks passed; companion test passed; npm audit reported 0 vulnerabilities.
+
+## Task 4 — Gemini Live voice through WebRTC — IN PROGRESS
+
+- Provider/API ruling: use the Live Interactions API on `v1beta`, not the legacy `BidiGenerateContent` path. Create sessions with `store: false`, omit initial input, mint an interaction-scoped token on the server, then connect in the browser using `InteractionWebRTCTransport`.
+- Provider requirement: Google currently documents `gemini-live-1` as a paid-tier model. The UI must report a provider/quota/access error honestly if the configured Gemini key lacks Live access.
+- Privacy ruling: never return `GEMINI_API_KEY` to the browser. Only the short-lived interaction token, interaction ID, and configured model may cross the route boundary.
+- RED tests are being added for the live-session endpoint, event-to-orb state mapping, microphone permission failure, mute, stop, and microphone track cleanup.

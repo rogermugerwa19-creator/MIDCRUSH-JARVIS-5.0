@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   Activity, Bot, History, LayoutDashboard, ListTodo, PlugZap, Settings2, ShieldCheck, Workflow
 } from "lucide-react";
+import { CompanionStatusRow } from "@/features/companion/CompanionStatusRow";
 
 const destinations = [
   { href: "/", label: "Overview", Icon: LayoutDashboard },
@@ -33,10 +34,7 @@ function Sidebar() {
       </details>
       <div className="sidebar-bottom">
         <div className="sidebar-section-label">LOCAL SYSTEM</div>
-        <div className="companion-status">
-          <span className="status-dot status-dot--muted" aria-hidden="true" />
-          <span><strong>Windows companion</strong><small>Not paired</small></span>
-        </div>
+        <CompanionStatusRow />
         <div className="sidebar-version"><Activity size={14} aria-hidden="true" /><span>FIRST RELEASE · BUILD 01</span></div>
       </div>
     </aside>

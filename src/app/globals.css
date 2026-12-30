@@ -725,3 +725,5 @@ button, input { font: inherit; }
 .voice-action-confirmation .voice-button {
   min-height: 36px;
 }
+
+.module-state--unpaired { color: var(--amber); }

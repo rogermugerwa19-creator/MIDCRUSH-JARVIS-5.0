@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { CheckCircle2, LoaderCircle, Mic, MicOff, PhoneOff, ShieldCheck, X } from "lucide-react";
 import { JarvisOrb } from "@/components/orb/JarvisOrb";
@@ -181,9 +182,10 @@ export function VoiceControls() {
               Confirm &amp; open {voice.pendingAction.arguments.appId === "browser" ? "default browser" : APP_LABELS[voice.pendingAction.arguments.appId]}
             </button>
           ) : (
-            <p className="voice-action-confirmation__pairing">
-              Pair the Windows companion in Settings first, then start voice again.
-            </p>
+            <div className="voice-action-confirmation__pairing">
+              <span>Pair the Windows companion in Settings first, then start voice again.</span>
+              <Link href="/settings">Open Settings</Link>
+            </div>
           )}
           <button className="voice-button voice-button--secondary" type="button" onClick={() => void declineVoiceAction()} disabled={actionBusy}>
             <X size={14} aria-hidden="true" />

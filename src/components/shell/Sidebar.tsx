@@ -3,6 +3,7 @@
 import {
   Bot, History, LayoutDashboard, ListTodo, PlugZap, Settings2, Workflow
 } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CompanionStatusRow } from "@/features/companion/CompanionStatusRow";
 
@@ -26,7 +27,7 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <a className="brand" href="/" aria-label="MIDCRUSH JARVIS home">
+      <Link className="brand" href="/" aria-label="MIDCRUSH JARVIS home">
         <span className="brand-mark" aria-hidden="true">M</span>
         <span className="brand-copy"><strong>MIDCRUSH</strong><small>JARVIS <span>5.0</span></small></span>
       </a>
@@ -39,14 +40,14 @@ export function Sidebar() {
               const active = isDestinationActive(pathname, href);
               return (
                 <li key={href}>
-                  <a
+                  <Link
                     className={`navigation-link${active ? " navigation-link--active" : ""}`}
                     href={href}
                     aria-current={active ? "page" : undefined}
                   >
                     <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
                     <span>{label}</span>
-                  </a>
+                  </Link>
                 </li>
               );
             })}

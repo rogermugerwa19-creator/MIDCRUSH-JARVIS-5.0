@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowUpRight, Bot, CheckCircle2, LoaderCircle, Send, ShieldCheck, X } from "lucide-react";
@@ -290,7 +291,7 @@ export function ChatPanel() {
           ) : (
             <div className="chat-action-confirmation__pairing">
               <span>Pair the Windows companion before confirming this action.</span>
-              <a href="/settings">Open Settings</a>
+              <Link href="/settings">Open Settings</Link>
             </div>
           )}
           <button type="button" className="chat-cancel" onClick={() => void cancelDesktopAction()} disabled={actionBusy}>

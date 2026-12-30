@@ -68,7 +68,7 @@ test("first-run flow pairs the Windows companion, opens Notepad, and records a t
   await expect(page.getByText("Connected")).toBeVisible();
 
   await page.getByRole("button", { name: "Open Notepad" }).click();
-  await expect(page.getByRole("status")).toContainText("Notepad was opened");
+  await expect(page.locator(".companion-action-message")).toContainText("Notepad was opened");
   expect(opened).toEqual(["notepad"]);
 
   await page.getByRole("button", { name: "Disconnect" }).click();

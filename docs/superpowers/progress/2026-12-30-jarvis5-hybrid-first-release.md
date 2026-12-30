@@ -50,3 +50,12 @@
 - Local verification: `python -m pytest -q` in the isolated companion test workspace — **72 passed**; `python -m compileall -q jarvis_companion tests` passed.
 - Platform limitation: the actual Windows UIA discovery and Credential Manager integration still need verification on a real Windows machine with the `[windows]` extra installed.
 - GitHub verification: the latest feature-branch CI run (#39, `52844693082`) is still queued due the Actions runner-start incident. Keep this task open until that run completes successfully and the Windows-specific behavior is separately checked on the user's Windows PC.
+
+## Task 6 — dashboard, companion pairing, task history, and approvals — IN PROGRESS
+
+- RED tests committed for companion connection states, loopback-only URL validation, allowlisted open-app requests, task lifecycle/persistence, and sensitive-action approvals.
+- GREEN modules added: typed local companion client using only `127.0.0.1`, in-memory pairing token handling, authenticated app listing and launch, versioned task history, task/approval providers, approval lifecycle store, and a dialog that blocks unknown tools without an override path.
+- UI wired: Settings has the Windows pairing form and allowlisted app launch controls; launching an app records a task; Tasks lists progress and exposes the approval center; Overview uses shared task, activity, and approval summaries.
+- Browser flow added: mock the local companion API, pair with a test token, open Notepad by app ID, verify the task completion record, disconnect, verify the token clears, and confirm the task is visible on the Tasks page.
+- Security note: the pairing token is held only in React component memory and is not written to browser storage. The companion client refuses non-loopback URLs.
+- Verification pending: latest GitHub Actions run #53 is queued while runner assignment is delayed. Keep Task 6 open until unit tests, production build, full Playwright suite, companion tests, and audit pass. A real Windows pairing/launch check remains necessary for Task 5 platform-specific behavior.

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createTaskStore,
   type StorageLike,
@@ -138,4 +138,23 @@ describe("task store", () => {
     expect(store.transitionTask(task.id, "completed")).toBe(false);
     expect(store.transitionTask("missing", "running")).toBe(false);
   });
+
+  it("keeps in-memory tasks working when the browser blocks localStorage access", () => {
+    vi.stubGlobal("window", {
+      get localStorage() {
+        throw new Error("Storage access is denied.");
+      }
+    });
+
+    try {
+      const store = createTaskStore();
+      const task = store.createTask("Keep the dashboard responsive");
+      expect(store.getTask(task.id)?.title).toBe("Keep the dashboard responsive");
+      expect(store.transitionTask(task.id, "running")).toBe(true);
+      expect(store.getTask(task.id)?.status).toBe("running");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
 });

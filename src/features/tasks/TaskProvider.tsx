@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { CompanionState } from "@/features/companion/companion-client";
 import { createApprovalStore, type ApprovalRequest } from "../actions/approval-store";
 import { createTaskStore, type TaskRecord, type TaskStatus } from "./task-store";
 
@@ -10,6 +11,10 @@ type TaskContextValue = Readonly<{
   tasks: readonly TaskRecord[];
   approvals: readonly ApprovalRequest[];
   storageReady: boolean;
+  companionToken: string;
+  setCompanionToken: (token: string) => void;
+  companionState: CompanionState;
+  setCompanionState: (state: CompanionState) => void;
   createTask: (title: string) => TaskRecord;
   transitionTask: (id: string, status: TaskStatus, message?: string) => boolean;
   appendTaskEvent: (id: string, message: string) => boolean;
@@ -26,6 +31,8 @@ export function TaskProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [taskStore, setTaskStore] = useState(() => createTaskStore({ storage: null }));
   const [storageReady, setStorageReady] = useState(false);
   const [approvalStore] = useState(() => createApprovalStore());
+  const [companionToken, setCompanionToken] = useState("");
+  const [companionState, setCompanionState] = useState<CompanionState>("unpaired");
 
   useEffect(() => {
     setTaskStore(createTaskStore());
@@ -39,6 +46,10 @@ export function TaskProvider({ children }: Readonly<{ children: ReactNode }>) {
     tasks,
     approvals,
     storageReady,
+    companionToken,
+    setCompanionToken,
+    companionState,
+    setCompanionState,
     createTask: taskStore.createTask,
     transitionTask: taskStore.transitionTask,
     appendTaskEvent: taskStore.appendEvent,
@@ -47,7 +58,7 @@ export function TaskProvider({ children }: Readonly<{ children: ReactNode }>) {
     approveApproval: approvalStore.approve,
     rejectApproval: approvalStore.reject,
     dismissApproval: approvalStore.dismiss
-  }), [tasks, approvals, storageReady, taskStore, approvalStore]);
+  }), [tasks, approvals, storageReady, companionToken, companionState, taskStore, approvalStore]);
 
   return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>;
 }

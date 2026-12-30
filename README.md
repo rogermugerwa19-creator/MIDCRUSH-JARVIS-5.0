@@ -46,6 +46,7 @@ python -m jarvis_companion.main
 - The first-release app catalog contains Notepad, Calculator, and the default browser (opened to `about:blank`). Unknown IDs, command strings, executable paths, and extra request fields are rejected.
 - App discovery reads window titles through the Windows UI Automation backend. It does not focus windows or inspect private account screens.
 - The API requires the pairing token for app discovery and launch requests. Launches use fixed targets and never invoke a shell.
+- The dashboard keeps the pairing token only in shared in-memory state while navigating between pages. It is cleared on full refresh or explicit disconnect; it is never written to localStorage.
 - The dashboard pairing form and task-approval UI are part of the next integration milestone; the companion API can be tested independently meanwhile.
 
 Run companion tests:

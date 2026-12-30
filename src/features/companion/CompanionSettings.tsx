@@ -20,17 +20,16 @@ const statusLabels: Record<CompanionState, string> = {
 };
 
 export function CompanionSettings() {
-  const [token, setToken] = useState("");
-  const [status, setStatus] = useState<CompanionState>("connecting");
+  const [tokenInput, setTokenInput] = useState("");
+  const { companionToken: token, setCompanionToken: setToken, companionState: status, setCompanionState: setStatus, createTask, transitionTask, appendTaskEvent } = useTaskContext();
   const [message, setMessage] = useState("Checking the local Windows companion…");
   const [apps, setApps] = useState<CompanionApp[]>([]);
   const [busyApp, setBusyApp] = useState<AppId | null>(null);
   const [lastAction, setLastAction] = useState("");
-  const { createTask, transitionTask, appendTaskEvent } = useTaskContext();
 
   useEffect(() => {
     let active = true;
-    void checkCompanionStatus({ token: "" }).then((result) => {
+    void checkCompanionStatus({ token }).then((result) => {
       if (!active) return;
       setStatus(result.state);
       setMessage(result.message);
@@ -39,22 +38,28 @@ export function CompanionSettings() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [token, setStatus]);
 
   async function connect() {
+    const candidate = tokenInput.trim();
+    if (!candidate) return;
     setStatus("connecting");
     setMessage("Checking the pairing token…");
-    const result = await checkCompanionStatus({ token });
+    const result = await checkCompanionStatus({ token: candidate });
     setStatus(result.state);
     setMessage(result.message);
     setApps(result.apps);
-    if (result.state === "error") {
+    if (result.state === "connected") {
+      setToken(candidate);
+    } else {
+      setToken("");
       setLastAction("");
     }
   }
 
   function disconnect() {
     setToken("");
+    setTokenInput("");
     setApps([]);
     setStatus("unpaired");
     setMessage("The pairing token was cleared from this dashboard session.");
@@ -107,7 +112,7 @@ export function CompanionSettings() {
       </div>
 
       <p className="companion-settings__description">
-        Pair this dashboard with the local Windows service. The token stays in this page's memory and is cleared when you disconnect or leave the session.
+        Pair this dashboard with the local Windows service. The token stays in dashboard memory while you move between pages; it is cleared on refresh or when you disconnect.
       </p>
 
       <div className="companion-pairing-row">
@@ -116,8 +121,8 @@ export function CompanionSettings() {
           <input
             type="password"
             autoComplete="off"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
+            value={tokenInput || token}
+            onChange={(event) => setTokenInput(event.target.value)}
             placeholder="Paste the token shown by the Windows companion"
             aria-label="Companion pairing token"
           />

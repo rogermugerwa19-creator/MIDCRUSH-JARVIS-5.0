@@ -6,7 +6,7 @@ test("first-run flow pairs the Windows companion, opens Notepad, and records a t
   await page.route("http://127.0.0.1:8765/**", async (route) => {
     const request = route.request();
     const corsHeaders = {
-      "access-control-allow-origin": "http://localhost:3000",
+      "access-control-allow-origin": "http://127.0.0.1:3000",
       "access-control-allow-methods": "GET, POST",
       "access-control-allow-headers": "content-type, x-jarvis-companion-token"
     };
@@ -70,6 +70,12 @@ test("first-run flow pairs the Windows companion, opens Notepad, and records a t
   await page.getByRole("button", { name: "Open Notepad" }).click();
   await expect(page.locator(".companion-action-message")).toContainText("Notepad was opened");
   expect(opened).toEqual(["notepad"]);
+
+  await page.getByRole("link", { name: "Tasks" }).click();
+  await expect(page.getByRole("heading", { name: "Tasks and approvals" })).toBeVisible();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByText("Connected")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Companion pairing token" })).toHaveValue("test-pairing-token");
 
   await page.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByText("Unpaired")).toBeVisible();

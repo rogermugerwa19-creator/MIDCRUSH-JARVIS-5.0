@@ -1,45 +1,6 @@
 import type { ReactNode } from "react";
-import {
-  Activity, Bot, History, LayoutDashboard, ListTodo, PlugZap, Settings2, ShieldCheck, Workflow
-} from "lucide-react";
-import { CompanionStatusRow } from "@/features/companion/CompanionStatusRow";
-
-const destinations = [
-  { href: "/", label: "Overview", Icon: LayoutDashboard },
-  { href: "/agents", label: "Agents", Icon: Bot },
-  { href: "/workflows", label: "Workflows", Icon: Workflow },
-  { href: "/connections", label: "Connections", Icon: PlugZap },
-  { href: "/tasks", label: "Tasks", Icon: ListTodo },
-  { href: "/history", label: "History", Icon: History },
-  { href: "/settings", label: "Settings", Icon: Settings2 }
-];
-
-function Sidebar() {
-  return (
-    <aside className="sidebar">
-      <a className="brand" href="/" aria-label="MIDCRUSH JARVIS home">
-        <span className="brand-mark" aria-hidden="true">M</span>
-        <span className="brand-copy"><strong>MIDCRUSH</strong><small>JARVIS <span>5.0</span></small></span>
-      </a>
-      <details className="sidebar-navigation" open>
-        <summary>Workspace navigation</summary>
-        <div className="sidebar-section-label">WORKSPACE</div>
-        <nav aria-label="Primary navigation">
-          <ul className="navigation-list">
-            {destinations.map(({ href, label, Icon }) => (
-              <li key={href}><a className="navigation-link" href={href}><Icon size={18} strokeWidth={1.8} aria-hidden="true" /><span>{label}</span></a></li>
-            ))}
-          </ul>
-        </nav>
-      </details>
-      <div className="sidebar-bottom">
-        <div className="sidebar-section-label">LOCAL SYSTEM</div>
-        <CompanionStatusRow />
-        <div className="sidebar-version"><Activity size={14} aria-hidden="true" /><span>FIRST RELEASE · BUILD 01</span></div>
-      </div>
-    </aside>
-  );
-}
+import { ShieldCheck } from "lucide-react";
+import { Sidebar } from "./Sidebar";
 
 function TopBar() {
   return (

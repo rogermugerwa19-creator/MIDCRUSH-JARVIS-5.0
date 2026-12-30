@@ -15,7 +15,12 @@ test("dashboard navigation loads all destinations and stays usable at narrow wid
     await page.goto(destination.path);
     await expect(page.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
     await expect(page.getByRole("heading", { name: destination.heading, level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: destination.label })).toBeVisible();
+    const activeLink = page.getByRole("link", { name: destination.label });
+    await expect(activeLink).toBeVisible();
+    await expect(activeLink).toHaveAttribute("aria-current", "page");
+    if (destination.path !== "/") {
+      await expect(page.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current", "page");
+    }
   }
 
   await page.setViewportSize({ width: 390, height: 844 });

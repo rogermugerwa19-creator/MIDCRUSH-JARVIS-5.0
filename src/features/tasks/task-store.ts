@@ -19,8 +19,14 @@ function defaultId(): string {
 }
 function resolveStorage(value: StorageLike | null | undefined): StorageLike | null {
   if (value !== undefined) return value;
-  if (typeof window !== "undefined") return window.localStorage;
-  return null;
+  if (typeof window === "undefined") return null;
+
+  try {
+    return window.localStorage;
+  } catch {
+    // Some browser privacy modes block access to the storage property itself.
+    return null;
+  }
 }
 function isTaskStatus(value: unknown): value is TaskStatus {
   return typeof value === "string" && ["queued", "running", "awaiting_approval", "completed", "failed", "cancelled"].includes(value);

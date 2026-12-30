@@ -79,6 +79,13 @@ test("first-run flow pairs the Windows companion, opens Notepad, and records a t
   await expect(page.getByText("Connected")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Companion pairing token" })).toHaveValue("test-pairing-token");
 
+  await page.reload();
+  await expect(page.getByText("Unpaired")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Companion pairing token" })).toHaveValue("");
+
+  await page.getByRole("textbox", { name: "Companion pairing token" }).fill("test-pairing-token");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("Connected")).toBeVisible();
   await page.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByText("Unpaired")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Companion pairing token" })).toHaveValue("");

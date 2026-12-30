@@ -21,7 +21,7 @@ const statusLabels: Record<CompanionState, string> = {
 
 export function CompanionSettings() {
   const [tokenInput, setTokenInput] = useState("");
-  const { companionToken: token, setCompanionToken: setToken, companionState: status, setCompanionState: setStatus, createTask, transitionTask, appendTaskEvent } = useTaskContext();
+  const { companionToken: token, setCompanionToken: setToken, companionState: status, setCompanionState: setStatus, storageReady, createTask, transitionTask, appendTaskEvent } = useTaskContext();
   const [message, setMessage] = useState("Checking the local Windows companion…");
   const [apps, setApps] = useState<CompanionApp[]>([]);
   const [busyApp, setBusyApp] = useState<AppId | null>(null);
@@ -167,7 +167,7 @@ export function CompanionSettings() {
                 type="button"
                 className="companion-button"
                 onClick={() => void openApp(app)}
-                disabled={busyApp !== null}
+                disabled={busyApp !== null || !storageReady}
               >
                 {busyApp === app.id ? "Opening…" : app.running ? "Already running" : `Open ${app.name}`}
               </button>

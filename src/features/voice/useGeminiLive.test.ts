@@ -203,4 +203,93 @@ describe("Gemini Live controller lifecycle", () => {
     await controller.dispose();
   });
 
+  it("holds an allowlisted voice app request for confirmation and replies on the live session", async () => {
+    let finish: (() => void) | undefined;
+    const send = vi.fn(async (_event: unknown) => undefined);
+    const connection = {
+      async *receive() {
+        yield {
+          event_type: "function_call",
+          call_id: "call_voice_notepad_123",
+          name: "open_supported_app",
+          arguments: { appId: "notepad" }
+        };
+        await new Promise<void>((resolve) => { finish = resolve; });
+      },
+      send,
+      cancel: vi.fn(async () => { finish?.(); }),
+      detach: vi.fn()
+    };
+    const controller = createGeminiLiveController({
+      getUserMedia: async () => ({ getTracks: () => [{ stop: vi.fn(), enabled: true }] }),
+      requestSession: async () => ({
+        interactionId: "live_interaction_123",
+        authToken: "temporary-token",
+        model: "gemini-live-1"
+      }),
+      connect: async () => connection
+    });
+
+    await controller.start();
+    await vi.waitFor(() => {
+      expect(controller.getSnapshot().pendingAction?.callId).toBe("call_voice_notepad_123");
+    });
+    expect(send).not.toHaveBeenCalled();
+
+    await controller.respondToPendingAction("Notepad was opened successfully.");
+
+    expect(send).toHaveBeenCalledWith({
+      event_type: "function_result",
+      call_id: "call_voice_notepad_123",
+      name: "open_supported_app",
+      is_error: false,
+      result: "Notepad was opened successfully."
+    });
+    expect(controller.getSnapshot().pendingAction).toBeNull();
+    await controller.stop();
+  });
+
+  it("automatically rejects an unsupported Live function call without executing it", async () => {
+    let finish: (() => void) | undefined;
+    const send = vi.fn(async (_event: unknown) => undefined);
+    const connection = {
+      async *receive() {
+        yield {
+          event_type: "function_call",
+          call_id: "call_voice_shell_123",
+          name: "run_powershell",
+          arguments: { command: "calc.exe" }
+        };
+        await new Promise<void>((resolve) => { finish = resolve; });
+      },
+      send,
+      cancel: vi.fn(async () => { finish?.(); }),
+      detach: vi.fn()
+    };
+    const controller = createGeminiLiveController({
+      getUserMedia: async () => ({ getTracks: () => [{ stop: vi.fn(), enabled: true }] }),
+      requestSession: async () => ({
+        interactionId: "live_interaction_123",
+        authToken: "temporary-token",
+        model: "gemini-live-1"
+      }),
+      connect: async () => connection
+    });
+
+    await controller.start();
+    await vi.waitFor(() => {
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    expect(controller.getSnapshot().pendingAction).toBeNull();
+    expect(send).toHaveBeenCalledWith({
+      event_type: "function_result",
+      call_id: "call_voice_shell_123",
+      name: "run_powershell",
+      is_error: true,
+      result: { error: "Blocked by JARVIS: this Live action is not registered. Nothing was executed." }
+    });
+    await controller.stop();
+  });
+
 });

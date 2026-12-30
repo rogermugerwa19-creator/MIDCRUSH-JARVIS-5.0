@@ -36,6 +36,10 @@ describe("createLiveSessionWithClient", () => {
     }));
     expect(interactionParameters).not.toHaveProperty("input");
     expect(interactionParameters?.system_instruction).toContain("JARVIS");
+    expect(interactionParameters?.tools).toEqual([expect.objectContaining({
+      type: "function",
+      name: "open_supported_app"
+    })]);
     expect(createAuthToken).toHaveBeenCalledWith(
       "live_interaction_123",
       { api_version: "v1beta" }

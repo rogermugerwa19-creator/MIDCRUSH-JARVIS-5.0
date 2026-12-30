@@ -94,6 +94,33 @@ describe("Gemini Live event state", () => {
     }
   });
 
+  it("exposes a validated allowlisted desktop action from a Live function call for confirmation", () => {
+    const state = reduceLiveEvent(createInitialVoiceState(), {
+      event_type: "function_call",
+      call_id: "call_voice_notepad_123",
+      name: "open_supported_app",
+      arguments: { appId: "notepad" }
+    });
+
+    expect(state.pendingAction).toEqual({
+      callId: "call_voice_notepad_123",
+      name: "open_supported_app",
+      arguments: { appId: "notepad" }
+    });
+    expect(state.status).toBe("thinking");
+  });
+
+  it("does not expose unsupported app function calls as pending actions", () => {
+    const state = reduceLiveEvent(createInitialVoiceState(), {
+      event_type: "function_call",
+      call_id: "call_voice_unsupported_123",
+      name: "open_supported_app",
+      arguments: { appId: "powershell" }
+    });
+
+    expect(state.pendingAction).toBeNull();
+  });
+
   it("ignores unknown SDK events without breaking the session state", () => {
     const initial = createInitialVoiceState();
     const state = reduceLiveEvent(initial, {

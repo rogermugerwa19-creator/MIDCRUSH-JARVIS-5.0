@@ -170,4 +170,37 @@ describe("Gemini Live controller lifecycle", () => {
     expect(stopTrack).toHaveBeenCalledTimes(1);
   });
 
+  it("cancels a provider-failed session and releases the microphone", async () => {
+    const stopTrack = vi.fn();
+    const cancel = vi.fn(async () => undefined);
+    const controller = createGeminiLiveController({
+      getUserMedia: async () => ({
+        getTracks: () => [{ stop: stopTrack, enabled: true }]
+      }),
+      requestSession: async () => ({
+        interactionId: "live_interaction_123",
+        authToken: "temporary-token",
+        model: "gemini-live-1"
+      }),
+      connect: async () => ({
+        async *receive() {
+          yield {
+            event_type: "error",
+            error: { code: "quota_exceeded", message: "Provider quota reached." }
+          };
+        },
+        cancel,
+        detach: vi.fn()
+      })
+    });
+
+    await controller.start();
+    await vi.waitFor(() => {
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(stopTrack).toHaveBeenCalledTimes(1);
+      expect(controller.getSnapshot().status).toBe("error");
+    });
+    await controller.dispose();
+  });
+
 });

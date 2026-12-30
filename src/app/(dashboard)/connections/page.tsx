@@ -1,5 +1,14 @@
-import { WorkspacePage } from "@/components/dashboard/WorkspacePage";
+import { ConnectionsHub } from "@/features/connections/ConnectionsHub";
 
 export default function ConnectionsPage() {
-  return <WorkspacePage eyebrow="JARVIS / INTEGRATIONS" title="Connections" description="Manage the services JARVIS is allowed to work with." emptyTitle="No services connected" emptyDescription="A service will appear here only after its real integration and authorization are configured." />;
+  const apiKeyConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const geminiTextConfigured = apiKeyConfigured && Boolean(process.env.GEMINI_TEXT_MODEL?.trim());
+  const geminiLiveConfigured = apiKeyConfigured && Boolean(process.env.GEMINI_LIVE_MODEL?.trim() || "gemini-live-1");
+
+  return (
+    <ConnectionsHub
+      geminiTextConfigured={geminiTextConfigured}
+      geminiLiveConfigured={geminiLiveConfigured}
+    />
+  );
 }

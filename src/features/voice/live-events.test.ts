@@ -82,12 +82,13 @@ describe("Gemini Live event state", () => {
     expect(state.error).toContain("unauthenticated");
   });
 
-  it("moves to disconnected on reconnection, completion, and cancellation events", () => {
-    for (const event_type of [
-      "interaction.requires_reconnection",
-      "interaction.completed",
-      "interaction.cancelled"
-    ]) {
+  it("moves to connecting for reconnection and to disconnected only for terminal events", () => {
+    const reconnecting = reduceLiveEvent(createInitialVoiceState(), {
+      event_type: "interaction.requires_reconnection"
+    });
+    expect(reconnecting.status).toBe("connecting");
+
+    for (const event_type of ["interaction.completed", "interaction.cancelled"]) {
       const state = reduceLiveEvent(createInitialVoiceState(), { event_type });
       expect(state.status).toBe("disconnected");
     }

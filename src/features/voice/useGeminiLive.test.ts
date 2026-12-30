@@ -105,4 +105,59 @@ describe("Gemini Live controller lifecycle", () => {
     expect(controller.getSnapshot().status).toBe("disconnected");
   });
 
+  it("reconnects the same interaction without releasing the microphone", async () => {
+    const stopTrack = vi.fn();
+    const track = { stop: stopTrack, enabled: true };
+    const stream = { getTracks: () => [track] };
+    const firstDetached = vi.fn();
+    const secondCancelled = vi.fn(async () => undefined);
+    let notifyReconnect: (() => void) | undefined;
+    const reconnectStarted = new Promise<void>((resolve) => {
+      notifyReconnect = resolve;
+    });
+    let connectCount = 0;
+
+    const firstConnection = {
+      async *receive() {
+        yield { event_type: "interaction.requires_reconnection" };
+      },
+      cancel: vi.fn(async () => undefined),
+      detach: firstDetached
+    };
+    const secondConnection = {
+      async *receive() {
+        await new Promise<void>(() => undefined);
+      },
+      cancel: secondCancelled,
+      detach: vi.fn()
+    };
+
+    const controller = createGeminiLiveController({
+      getUserMedia: async () => stream,
+      requestSession: async () => ({
+        interactionId: "live_interaction_123",
+        authToken: "temporary-token",
+        model: "gemini-live-1"
+      }),
+      connect: async () => {
+        connectCount += 1;
+        if (connectCount === 1) return firstConnection;
+        notifyReconnect?.();
+        return secondConnection;
+      }
+    });
+
+    await controller.start();
+    await reconnectStarted;
+
+    expect(firstDetached).toHaveBeenCalledTimes(1);
+    expect(connectCount).toBe(2);
+    expect(stopTrack).not.toHaveBeenCalled();
+    expect(controller.getSnapshot().status).toBe("connecting");
+
+    await controller.stop();
+    expect(secondCancelled).toHaveBeenCalledTimes(1);
+    expect(stopTrack).toHaveBeenCalledTimes(1);
+  });
+
 });

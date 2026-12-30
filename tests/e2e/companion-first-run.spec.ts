@@ -6,7 +6,7 @@ test("first-run flow pairs the Windows companion, opens Notepad, and records a t
   await page.route("http://127.0.0.1:8765/**", async (route) => {
     const request = route.request();
     const corsHeaders = {
-      "access-control-allow-origin": "http://127.0.0.1:3000",
+      "access-control-allow-origin": request.headers().origin ?? "http://127.0.0.1:3000",
       "access-control-allow-methods": "GET, POST",
       "access-control-allow-headers": "content-type, x-jarvis-companion-token"
     };

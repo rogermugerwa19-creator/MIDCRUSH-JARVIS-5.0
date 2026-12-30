@@ -7,7 +7,7 @@ test("Gemini asks for confirmation before opening a paired Windows app", async (
   await page.route("http://127.0.0.1:8765/**", async (route) => {
     const request = route.request();
     const cors = {
-      "access-control-allow-origin": "http://127.0.0.1:3000",
+      "access-control-allow-origin": request.headers().origin ?? "http://127.0.0.1:3000",
       "access-control-allow-methods": "GET, POST",
       "access-control-allow-headers": "content-type, x-jarvis-companion-token"
     };

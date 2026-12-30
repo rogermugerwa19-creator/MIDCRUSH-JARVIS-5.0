@@ -1,5 +1,6 @@
 import { ArrowUpRight, Bot, Clock3, ListTodo, Mic2, Monitor, ShieldCheck, Sparkles } from "lucide-react";
 import { JarvisOrb } from "../orb/JarvisOrb";
+import { ChatPanel } from "./ChatPanel";
 
 const modules = [
   { label: "Gemini reasoning", detail: "AI brain", status: "Configuration required", Icon: Bot },
@@ -87,6 +88,8 @@ export function OverviewPanel() {
           <span className="orb-stage-caption">VOICE INTERFACE · STANDBY</span>
         </div>
       </section>
+
+      <ChatPanel />
 
       <div className="overview-panels">
         <AgentStatusPanel />

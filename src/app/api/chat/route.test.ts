@@ -94,4 +94,80 @@ describe("POST /api/chat", () => {
     }]);
     expect(JSON.stringify(body)).not.toContain("server-only-key");
   });
+
+  it("returns a validated pending desktop action for browser confirmation", async () => {
+    const handler = createChatPostHandler({
+      getApiKey: () => "server-only-key",
+      getModel: () => "gemini-text-model",
+      createInteraction: async () => ({
+        text: "",
+        interactionId: "interaction_abcdefgh",
+        pendingActions: [{
+          callId: "call_12345678",
+          name: "open_supported_app",
+          arguments: { appId: "notepad" }
+        }]
+      })
+    });
+
+    const response = await handler(jsonRequest({ message: "Please open Notepad." }));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toEqual({
+      text: "",
+      interactionId: "interaction_abcdefgh",
+      pendingActions: [{
+        callId: "call_12345678",
+        name: "open_supported_app",
+        arguments: { appId: "notepad" }
+      }]
+    });
+    expect(JSON.stringify(body)).not.toContain("server-only-key");
+  });
+
+  it("continues a stored Gemini interaction with a validated browser function result", async () => {
+    const received: Array<Record<string, unknown>> = [];
+    const handler = createChatPostHandler({
+      getApiKey: () => "server-only-key",
+      getModel: () => "gemini-text-model",
+      createInteraction: async (input) => {
+        received.push(input as unknown as Record<string, unknown>);
+        return {
+          text: "Notepad is now open.",
+          interactionId: "interaction_final123"
+        };
+      }
+    });
+
+    const response = await handler(jsonRequest({
+      previousInteractionId: "interaction_abcdefgh",
+      functionResults: [{
+        name: "open_supported_app",
+        callId: "call_12345678",
+        result: "Notepad was opened successfully."
+      }]
+    }));
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toEqual({
+      text: "Notepad is now open.",
+      interactionId: "interaction_final123"
+    });
+    expect(received).toHaveLength(1);
+    expect(received[0]).toMatchObject({
+      apiKey: "server-only-key",
+      model: "gemini-text-model",
+      request: {
+        previousInteractionId: "interaction_abcdefgh",
+        functionResults: [{
+          name: "open_supported_app",
+          callId: "call_12345678",
+          result: "Notepad was opened successfully."
+        }]
+      }
+    });
+  });
+
 });

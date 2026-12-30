@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const destinations = [
   { label: "Overview", path: "/", heading: "Your command center" },
   { label: "Agents", path: "/agents", heading: "Agent control room" },
-  { label: "Workflows", path: "/workflows", heading: "Workflows" },
+  { label: "Workflows", path: "/workflows", heading: "Workflow builder" },
   { label: "Connections", path: "/connections", heading: "Connections" },
   { label: "Tasks", path: "/tasks", heading: "Tasks" },
   { label: "History", path: "/history", heading: "History" },

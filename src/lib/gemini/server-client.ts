@@ -16,7 +16,7 @@ export function getGeminiServerClient(apiKey: string | undefined = process.env.G
   return new GoogleGenAI({
     apiKey: normalizedKey,
     httpOptions: {
-      apiVersion: "v1",
+      apiVersion: "v1beta",
       timeout: 30_000
     }
   });

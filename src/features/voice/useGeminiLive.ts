@@ -1,0 +1,340 @@
+"use client";
+
+import {
+  GoogleGenAI,
+  InteractionWebRTCTransport
+} from "@google/genai";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore
+} from "react";
+import {
+  createInitialVoiceState,
+  reduceLiveEvent,
+  type VoiceUiState
+} from "./live-events";
+
+type LiveSessionResponse = Readonly<{
+  interactionId: string;
+  authToken: string;
+  model: string;
+}>;
+
+export type MediaTrackLike = {
+  stop: () => void;
+  enabled: boolean;
+};
+
+export type MediaStreamLike = {
+  getTracks: () => MediaTrackLike[];
+  getAudioTracks?: () => MediaTrackLike[];
+};
+
+export type LiveConnectionLike = {
+  receive: () => AsyncIterable<unknown>;
+  cancel: () => Promise<void>;
+};
+
+type GeminiLiveControllerDependencies = Readonly<{
+  getUserMedia: () => Promise<MediaStreamLike>;
+  requestSession: () => Promise<LiveSessionResponse>;
+  connect: (
+    credentials: LiveSessionResponse,
+    mediaStream: MediaStreamLike,
+    audioElement: HTMLAudioElement | null
+  ) => Promise<LiveConnectionLike>;
+}>;
+
+function errorMessage(error: unknown): string {
+  if (error instanceof Error && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
+    return "Microphone permission was denied. Allow microphone access in your browser, then try again.";
+  }
+
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+
+  return "The Gemini Live voice session could not start.";
+}
+
+function stopTracks(stream: MediaStreamLike | null): void {
+  for (const track of stream?.getTracks() ?? []) {
+    try {
+      track.stop();
+    } catch {
+      // Continue releasing remaining tracks even if one browser track has closed.
+    }
+  }
+}
+
+export function createGeminiLiveController(dependencies: GeminiLiveControllerDependencies) {
+  let snapshot: VoiceUiState = createInitialVoiceState();
+  let mediaStream: MediaStreamLike | null = null;
+  let connection: LiveConnectionLike | null = null;
+  let attempt = 0;
+  const listeners = new Set<() => void>();
+
+  const getSnapshot = (): VoiceUiState => snapshot;
+
+  const publish = (next: VoiceUiState): void => {
+    snapshot = next;
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+
+  const subscribe = (listener: () => void): (() => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+
+  const consumeEvents = async (
+    activeConnection: LiveConnectionLike,
+    activeAttempt: number
+  ): Promise<void> => {
+    try {
+      for await (const event of activeConnection.receive()) {
+        if (connection !== activeConnection || attempt !== activeAttempt) {
+          return;
+        }
+
+        publish(reduceLiveEvent(snapshot, event as Parameters<typeof reduceLiveEvent>[1]));
+      }
+
+      if (connection === activeConnection && attempt === activeAttempt) {
+        connection = null;
+        const currentStream = mediaStream;
+        mediaStream = null;
+        stopTracks(currentStream);
+
+        if (snapshot.status !== "error") {
+          publish({ ...snapshot, status: "disconnected", muted: false });
+        }
+      }
+    } catch (error) {
+      if (connection === activeConnection && attempt === activeAttempt) {
+        connection = null;
+        const currentStream = mediaStream;
+        mediaStream = null;
+        stopTracks(currentStream);
+        publish({ ...snapshot, status: "error", error: errorMessage(error) });
+      }
+    }
+  };
+
+  const start = async (audioElement: HTMLAudioElement | null = null): Promise<void> => {
+    if (
+      snapshot.status === "requesting_permission" ||
+      snapshot.status === "connecting" ||
+      snapshot.status === "listening" ||
+      snapshot.status === "thinking" ||
+      snapshot.status === "speaking"
+    ) {
+      return;
+    }
+
+    const thisAttempt = ++attempt;
+    publish({
+      ...snapshot,
+      status: "requesting_permission",
+      transcript: "",
+      transcriptSource: null,
+      transcriptId: null,
+      error: null,
+      muted: false
+    });
+
+    let acquiredStream: MediaStreamLike | null = null;
+
+    try {
+      acquiredStream = await dependencies.getUserMedia();
+
+      if (thisAttempt !== attempt) {
+        stopTracks(acquiredStream);
+        return;
+      }
+
+      mediaStream = acquiredStream;
+      publish({ ...snapshot, status: "connecting", error: null });
+
+      const credentials = await dependencies.requestSession();
+
+      if (thisAttempt !== attempt) {
+        stopTracks(acquiredStream);
+        if (mediaStream === acquiredStream) {
+          mediaStream = null;
+        }
+        return;
+      }
+
+      const createdConnection = await dependencies.connect(
+        credentials,
+        acquiredStream,
+        audioElement
+      );
+
+      if (thisAttempt !== attempt) {
+        await createdConnection.cancel().catch(() => undefined);
+        stopTracks(acquiredStream);
+        if (mediaStream === acquiredStream) {
+          mediaStream = null;
+        }
+        return;
+      }
+
+      connection = createdConnection;
+      void consumeEvents(createdConnection, thisAttempt);
+    } catch (error) {
+      if (thisAttempt === attempt) {
+        if (mediaStream === acquiredStream) {
+          mediaStream = null;
+        }
+        stopTracks(acquiredStream);
+        publish({ ...snapshot, status: "error", error: errorMessage(error), muted: false });
+      }
+    }
+  };
+
+  const stop = async (): Promise<void> => {
+    attempt += 1;
+    const activeConnection = connection;
+    const activeStream = mediaStream;
+    connection = null;
+    mediaStream = null;
+
+    try {
+      await activeConnection?.cancel();
+    } catch {
+      // The microphone still must be released if the remote session has already expired.
+    } finally {
+      stopTracks(activeStream);
+      publish({ ...snapshot, status: "disconnected", muted: false });
+    }
+  };
+
+  const setMuted = (muted: boolean): void => {
+    const tracks = mediaStream?.getAudioTracks?.() ?? mediaStream?.getTracks() ?? [];
+    for (const track of tracks) {
+      track.enabled = !muted;
+    }
+    publish({ ...snapshot, muted });
+  };
+
+  const dispose = (): Promise<void> => stop();
+
+  return {
+    getSnapshot,
+    subscribe,
+    start,
+    stop,
+    setMuted,
+    dispose
+  };
+}
+
+type GeminiLiveController = ReturnType<typeof createGeminiLiveController>;
+
+async function requestLiveSession(): Promise<LiveSessionResponse> {
+  const response = await fetch("/api/live/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+    cache: "no-store"
+  });
+
+  const raw: unknown = await response.json().catch(() => null);
+  const body = typeof raw === "object" && raw !== null && !Array.isArray(raw)
+    ? raw as Record<string, unknown>
+    : null;
+
+  if (!response.ok) {
+    throw new Error(typeof body?.error === "string"
+      ? body.error
+      : "Gemini Live could not start a voice session.");
+  }
+
+  if (
+    typeof body?.interactionId !== "string" ||
+    typeof body.authToken !== "string" ||
+    typeof body.model !== "string"
+  ) {
+    throw new Error("The Gemini Live session response was incomplete.");
+  }
+
+  return {
+    interactionId: body.interactionId,
+    authToken: body.authToken,
+    model: body.model
+  };
+}
+
+/**
+ * Starts browser WebRTC only after an explicit button press. The browser receives
+ * an interaction-scoped token, never the permanent Gemini API key.
+ */
+export function useGeminiLive() {
+  const controllerRef = useRef<GeminiLiveController | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  if (controllerRef.current === null) {
+    controllerRef.current = createGeminiLiveController({
+      getUserMedia: async () => {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error("Microphone access requires a secure browser context.");
+        }
+
+        return navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+      },
+      requestSession: requestLiveSession,
+      connect: async (credentials, mediaStream, audioElement) => {
+        const client = new GoogleGenAI({
+          apiKey: credentials.authToken,
+          apiVersion: "v1beta"
+        });
+        const transport = new InteractionWebRTCTransport({
+          mediaStream: mediaStream as MediaStream,
+          audioElement: audioElement ?? undefined
+        });
+
+        const liveConnection = await client.interactions.connect(
+          credentials.interactionId,
+          { transport, api_version: "v1beta" },
+          { timeout_ms: 30_000 }
+        );
+
+        return liveConnection as unknown as LiveConnectionLike;
+      }
+    });
+  }
+
+  const controller = controllerRef.current;
+  const snapshot = useSyncExternalStore(
+    controller.subscribe,
+    controller.getSnapshot,
+    controller.getSnapshot
+  );
+
+  useEffect(() => () => {
+    void controller.dispose();
+  }, [controller]);
+
+  const start = useCallback(() => controller.start(audioRef.current), [controller]);
+  const stop = useCallback(() => controller.stop(), [controller]);
+  const setMuted = useCallback((muted: boolean) => controller.setMuted(muted), [controller]);
+
+  return {
+    ...snapshot,
+    audioRef,
+    start,
+    stop,
+    setMuted
+  };
+}

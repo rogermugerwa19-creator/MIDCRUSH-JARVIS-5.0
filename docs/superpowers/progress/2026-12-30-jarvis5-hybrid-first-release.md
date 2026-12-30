@@ -29,6 +29,9 @@
 
 ## Task 4 — Gemini Live voice through WebRTC — IN PROGRESS
 
+- Verification limitation: GitHub Actions run 52840814492 remained queued during the Dec 30 Actions run-start incident; the official status feed listed Actions as degraded. The container's npm registry request also timed out, so the new tests' RED run has not yet been observed. The test imports' four production module paths were confirmed absent (GitHub contents API 404). Ruling: proceed with implementation from the committed tests while preserving run 52840814492 as the required later CI gate; do not declare the voice milestone done until CI is green.
+
+
 - Provider/API ruling: use the Live Interactions API on `v1beta`, not the legacy `BidiGenerateContent` path. Create sessions with `store: false`, omit initial input, mint an interaction-scoped token on the server, then connect in the browser using `InteractionWebRTCTransport`.
 - Provider requirement: Google currently documents `gemini-live-1` as a paid-tier model. The UI must report a provider/quota/access error honestly if the configured Gemini key lacks Live access.
 - Privacy ruling: never return `GEMINI_API_KEY` to the browser. Only the short-lived interaction token, interaction ID, and configured model may cross the route boundary.

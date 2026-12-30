@@ -1,5 +1,5 @@
 import { ArrowUpRight, Bot, Clock3, ListTodo, Mic2, Monitor, ShieldCheck, Sparkles } from "lucide-react";
-import { JarvisOrb } from "../orb/JarvisOrb";
+import { VoiceControls } from "./VoiceControls";
 import { ChatPanel } from "./ChatPanel";
 
 const modules = [
@@ -84,8 +84,8 @@ export function OverviewPanel() {
           </div>
         </div>
         <div className="orb-stage">
-          <JarvisOrb state="idle" />
-          <span className="orb-stage-caption">VOICE INTERFACE · STANDBY</span>
+          <VoiceControls />
+          <span className="orb-stage-caption">REAL-TIME VOICE · GEMINI LIVE</span>
         </div>
       </section>
 

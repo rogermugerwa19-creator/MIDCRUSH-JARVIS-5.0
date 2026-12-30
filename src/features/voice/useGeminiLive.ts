@@ -113,7 +113,33 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
         }
 
         const event = rawEvent as Parameters<typeof reduceLiveEvent>[1];
-        publish(reduceLiveEvent(snapshot, event));
+        const nextState = reduceLiveEvent(snapshot, event);
+        const providerFailure = event.event_type === "error"
+          || (event.event_type === "interaction.status_update" && event.status === "failed");
+
+        if (providerFailure) {
+          try {
+            await activeConnection.cancel();
+          } catch {
+            // Release local capture even if the remote session has already failed.
+          }
+
+          if (
+            connection !== activeConnection ||
+            activeAttempt !== attempt ||
+            mediaStream !== activeStream
+          ) {
+            return;
+          }
+
+          connection = null;
+          mediaStream = null;
+          stopTracks(activeStream);
+          publish({ ...nextState, muted: false });
+          return;
+        }
+
+        publish(nextState);
 
         if (event.event_type === "interaction.requires_reconnection") {
           // The server asks this browser transport to reconnect. Keep the
@@ -160,6 +186,11 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
       }
     } catch (error) {
       if (activeAttempt === attempt && mediaStream === activeStream) {
+        try {
+          await activeConnection.cancel();
+        } catch {
+          // Local microphone release remains mandatory after a network failure.
+        }
         releaseAfterFailure(activeStream, activeAttempt, error);
       }
     }

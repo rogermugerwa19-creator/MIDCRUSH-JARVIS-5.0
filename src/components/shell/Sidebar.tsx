@@ -30,7 +30,7 @@ export function Sidebar() {
       <Link className="brand" href="/" aria-label="MIDCRUSH JARVIS home">
         <span className="brand-mark" aria-hidden="true">M</span>
         <span className="brand-copy"><strong>MIDCRUSH</strong><small>JARVIS <span>5.0</span></small></span>
-      </a>
+      </Link>
       <details className="sidebar-navigation" open>
         <summary>Workspace navigation</summary>
         <div className="sidebar-section-label">WORKSPACE</div>

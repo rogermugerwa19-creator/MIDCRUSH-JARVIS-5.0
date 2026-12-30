@@ -111,7 +111,10 @@ describe("Gemini Live controller lifecycle", () => {
     const track = { stop: stopTrack, enabled: true };
     const stream = { getTracks: () => [track] };
     const firstDetached = vi.fn();
-    const secondCancelled = vi.fn(async () => undefined);
+    let finishSecondConnection: (() => void) | undefined;
+    const secondCancelled = vi.fn(async () => {
+      finishSecondConnection?.();
+    });
     const receivedConnections: Array<{ credentials: unknown; stream: unknown }> = [];
     let notifyReconnect: (() => void) | undefined;
     const reconnectStarted = new Promise<void>((resolve) => {
@@ -129,7 +132,9 @@ describe("Gemini Live controller lifecycle", () => {
     const secondConnection = {
       async *receive() {
         notifyReconnect?.();
-        await new Promise<void>(() => undefined);
+        await new Promise<void>((resolve) => {
+          finishSecondConnection = resolve;
+        });
       },
       cancel: secondCancelled,
       detach: vi.fn()

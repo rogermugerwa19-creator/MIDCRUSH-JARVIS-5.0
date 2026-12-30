@@ -39,3 +39,14 @@
 - Browser coverage: CI runs the entire Playwright suite, including an explicit-start voice test with a stubbed microphone stream and a controlled provider-configuration error.
 - Privacy ruling: never return `GEMINI_API_KEY` to the browser. Only the short-lived interaction token, interaction ID, and configured model may cross the route boundary.
 - RED tests are being added for the live-session endpoint, event-to-orb state mapping, microphone permission failure, mute, stop, and microphone track cleanup.
+
+## Task 5 — secure Windows companion — IN PROGRESS
+
+- RED: security/schema tests first failed because `security.py` and `schemas.py` did not exist; app-catalog and desktop tests first failed because their modules did not exist; API tests first failed because `api.py` did not expose the authenticated routes.
+- GREEN: added constant-time pairing-token checks, exact-origin validation, loopback Host validation, JSON content-type validation, strict Pydantic app-ID schema, static Notepad/Calculator/default-browser catalog, and a launcher that uses fixed command arrays with `shell=False`.
+- Added authenticated `GET /v1/apps` and `POST /v1/apps/open`, strict request size/type validation, no wildcard CORS, and loopback-only Host middleware.
+- Added Windows UIA window-title discovery using read-only `Desktop(backend="uia").windows()` and `window_text()`; no focus/click/keyboard actions are present.
+- Added per-install pairing token storage: explicit `JARVIS_COMPANION_TOKEN` for development, Windows Credential Manager via the optional `keyring` extra on Windows, generated 32-byte URL-safe secret on first run, and console display only when first created.
+- Local verification: `python -m pytest -q` in the isolated companion test workspace — **72 passed**; `python -m compileall -q jarvis_companion tests` passed.
+- Platform limitation: the actual Windows UIA discovery and Credential Manager integration still need verification on a real Windows machine with the `[windows]` extra installed.
+- GitHub verification: the latest feature-branch CI run (#39, `52844693082`) is still queued due the Actions runner-start incident. Keep this task open until that run completes successfully and the Windows-specific behavior is separately checked on the user's Windows PC.

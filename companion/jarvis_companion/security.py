@@ -1,4 +1,4 @@
-"""Security checks shared by the local Windows companion."""
+"""Security checks shared by the local Windows companion API."""
 
 from __future__ import annotations
 

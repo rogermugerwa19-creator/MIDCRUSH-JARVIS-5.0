@@ -18,7 +18,7 @@ The first dashboard shell includes Overview, Agents, Workflows, Connections, Tas
 - Set `GEMINI_API_KEY` and `GEMINI_TEXT_MODEL` in your local `.env.local` file. Select a text model enabled for your API key.
 - The chat API runs only on the server. The permanent key is never sent to browser code.
 - Conversation continuation uses Gemini Interactions with `store: true` and a previous interaction ID. This means prompts are sent to Google and conversation state is retained by Google's Interactions service so JARVIS can continue the same conversation.
-- The first text-chat milestone does not execute app actions. Registered action names have a risk policy, but Gemini is not yet given desktop or external-action tools.
+- Gemini can request one registered desktop app action: Notepad, Calculator, or the default browser. The server validates the model's function call and returns a pending proposal; the browser displays a confirmation card before contacting the companion.\n- The browser calls the companion directly at `http://127.0.0.1:8765`; the hosted Next.js server never tries to reach the user's loopback device. The pairing token stays in the shared in-memory dashboard context, is sent only to the local companion as its auth header, and is never included in a Gemini prompt or Interactions request.\n- After the companion responds, the browser sends the result back as a Gemini function result so JARVIS can provide a grounded reply. Unknown tool calls, malformed app IDs, and multiple simultaneous desktop calls are blocked. Sensitive/external actions remain unavailable until connector-specific approval and integration work is implemented.
 
 ## Gemini Live voice
 
@@ -47,7 +47,7 @@ python -m jarvis_companion.main
 - App discovery reads window titles through the Windows UI Automation backend. It does not focus windows or inspect private account screens.
 - The API requires the pairing token for app discovery and launch requests. Launches use fixed targets and never invoke a shell.
 - The dashboard keeps the pairing token only in shared in-memory state while navigating between pages. It is cleared on full refresh or explicit disconnect; it is never written to localStorage.
-- The dashboard pairing form and task-approval UI are part of the next integration milestone; the companion API can be tested independently meanwhile.
+- The dashboard pairing form, in-memory pairing state, allowlisted app launcher, task timeline, and approval center are implemented. App launches requested through Gemini require a separate confirmation in the browser.
 
 Run companion tests:
 

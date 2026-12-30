@@ -621,3 +621,56 @@ button, input { font: inherit; }
 .module-state--disconnected{color:var(--muted)}
 .module-state--error{color:var(--amber)}
 .module-state--connecting{color:var(--cyan)}
+
+.chat-action-confirmation {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 15px 16px;
+  border: 1px solid rgba(240, 199, 121, .32);
+  border-radius: 13px;
+  background: linear-gradient(120deg, rgba(240,199,121,.08), var(--surface));
+}
+.chat-action-confirmation__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--amber);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .15em;
+}
+.chat-action-confirmation h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.chat-action-confirmation p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 10px;
+  line-height: 1.65;
+}
+.chat-action-confirmation .chat-submit,
+.chat-action-confirmation .chat-cancel {
+  min-height: 38px;
+  justify-self: start;
+}
+.chat-action-confirmation__pairing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-soft);
+  font-size: 10px;
+}
+.chat-action-confirmation__pairing a {
+  color: var(--cyan);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chat-action-confirmation .chat-cancel {
+  min-width: 110px;
+}

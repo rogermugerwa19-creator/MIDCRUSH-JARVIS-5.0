@@ -121,6 +121,6 @@ test("Gemini asks for confirmation before opening a paired Windows app", async (
   });
 
   await page.getByRole("link", { name: "Tasks" }).click();
-  await expect(page.getByText("Open Notepad")).toBeVisible();
+  await expect(page.getByText("Please open Notepad.")).toBeVisible();
   await expect(page.getByText("Completed").first()).toBeVisible();
 });

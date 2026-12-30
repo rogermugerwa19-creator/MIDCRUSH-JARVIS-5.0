@@ -62,7 +62,7 @@ describe("POST /api/chat", () => {
   });
 
   it("returns only the assistant text and interaction ID on success", async () => {
-    const received: Array<{ apiKey: string; model: string; message: string; previousInteractionId?: string }> = [];
+    const received: Array<{ apiKey: string; model: string; request: import("@/lib/contracts/chat").ChatRequest }> = [];
     const handler = createChatPostHandler({
       getApiKey: () => "server-only-key",
       getModel: () => "gemini-4-hydrogen",
@@ -89,8 +89,10 @@ describe("POST /api/chat", () => {
     expect(received).toEqual([{
       apiKey: "server-only-key",
       model: "gemini-4-hydrogen",
-      message: "Hello.",
-      previousInteractionId: "interaction_12345678"
+      request: {
+        message: "Hello.",
+        previousInteractionId: "interaction_12345678"
+      }
     }]);
     expect(JSON.stringify(body)).not.toContain("server-only-key");
   });

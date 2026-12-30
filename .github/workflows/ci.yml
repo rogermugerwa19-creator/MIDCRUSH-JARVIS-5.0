@@ -29,8 +29,8 @@ jobs:
         run: npm run build
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
-      - name: Run dashboard browser smoke tests
-        run: npm run test:e2e -- --grep "dashboard navigation"
+      - name: Run dashboard and voice browser tests
+        run: npm run test:e2e
       - name: Audit JavaScript dependencies
         run: npm audit --audit-level=moderate
 

@@ -35,5 +35,6 @@
 - Provider/API ruling: use the Live Interactions API on `v1beta`, not the legacy `BidiGenerateContent` path. Create sessions with `store: false`, omit initial input, mint an interaction-scoped token on the server, then connect in the browser using `InteractionWebRTCTransport`.
 - Provider requirement: Google currently documents `gemini-live-1` as a paid-tier model. The UI must report a provider/quota/access error honestly if the configured Gemini key lacks Live access.
 - Reconnection rule: on `interaction.requires_reconnection`, detach the old WebRTC transport and reconnect the same interaction with the same token and live microphone stream; do not stop microphone tracks until the user stops or a reconnect fails.
+- Browser coverage: CI runs the entire Playwright suite, including an explicit-start voice test with a stubbed microphone stream and a controlled provider-configuration error.
 - Privacy ruling: never return `GEMINI_API_KEY` to the browser. Only the short-lived interaction token, interaction ID, and configured model may cross the route boundary.
 - RED tests are being added for the live-session endpoint, event-to-orb state mapping, microphone permission failure, mute, stop, and microphone track cleanup.

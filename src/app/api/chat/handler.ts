@@ -1,15 +1,19 @@
-import { ChatRequestSchema } from "@/lib/contracts/chat";
+import {
+  ChatRequestSchema,
+  PendingDesktopActionsSchema
+} from "@/lib/contracts/chat";
+import type { ChatRequest, PendingDesktopAction } from "@/lib/contracts/chat";
 
 type CreateInteractionInput = Readonly<{
   apiKey: string;
   model: string;
-  message: string;
-  previousInteractionId?: string;
+  request: ChatRequest;
 }>;
 
 type CreateInteractionResult = Readonly<{
   text: string;
   interactionId: string;
+  pendingActions?: readonly PendingDesktopAction[];
 }>;
 
 type ChatPostDependencies = Readonly<{
@@ -73,22 +77,29 @@ export function createChatPostHandler(dependencies: ChatPostDependencies) {
       const result = await dependencies.createInteraction({
         apiKey,
         model,
-        message: parsed.data.message,
-        previousInteractionId: parsed.data.previousInteractionId
+        request: parsed.data
       });
 
       if (
         typeof result.text !== "string" ||
-        !result.text.trim() ||
-        typeof result.interactionId !== "string" ||
-        !result.interactionId.trim()
+        (typeof result.interactionId !== "string" || !result.interactionId.trim())
       ) {
         throw new Error("Gemini returned an incomplete interaction.");
       }
 
+      const pendingParse = PendingDesktopActionsSchema.safeParse(result.pendingActions ?? []);
+      if (!pendingParse.success) {
+        throw new Error("Gemini returned an invalid desktop action proposal.");
+      }
+
+      if (!result.text.trim() && pendingParse.data.length === 0) {
+        throw new Error("Gemini returned no text or approved action proposal.");
+      }
+
       return jsonResponse({
         text: result.text.trim(),
-        interactionId: result.interactionId
+        interactionId: result.interactionId,
+        ...(pendingParse.data.length > 0 ? { pendingActions: pendingParse.data } : {})
       }, 200);
     } catch {
       // Do not return provider details, request contents, or credentials to the caller.

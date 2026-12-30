@@ -12,7 +12,9 @@ import {
 } from "react";
 import {
   createInitialVoiceState,
+  parseLiveDesktopAction,
   reduceLiveEvent,
+  type GeminiLiveEvent,
   type VoiceUiState
 } from "./live-events";
 
@@ -34,6 +36,7 @@ export type MediaStreamLike = {
 
 export type LiveConnectionLike = {
   receive: () => AsyncIterable<unknown>;
+  send?: (event: Readonly<Record<string, unknown>>) => Promise<void> | void;
   cancel: () => Promise<void>;
   detach: () => void | Promise<void>;
 };
@@ -112,7 +115,41 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
           return;
         }
 
-        const event = rawEvent as Parameters<typeof reduceLiveEvent>[1];
+        const event = rawEvent as GeminiLiveEvent;
+
+        if (event.event_type === "function_call") {
+          const callId = typeof event.call_id === "string" ? event.call_id : "";
+          const name = typeof event.name === "string" ? event.name : "";
+          const action = parseLiveDesktopAction(event);
+
+          if (!callId || !name || !activeConnection.send) {
+            publish({
+              ...snapshot,
+              status: "error",
+              error: "JARVIS received a Live tool request it could not safely answer.",
+              pendingAction: null
+            });
+            continue;
+          }
+
+          if (!action || snapshot.pendingAction) {
+            const reason = snapshot.pendingAction
+              ? "Blocked by JARVIS: finish or cancel the current desktop confirmation first. Nothing was executed."
+              : "Blocked by JARVIS: this Live action is not registered or has invalid arguments. Nothing was executed.";
+            await activeConnection.send({
+              event_type: "function_result",
+              call_id: callId,
+              name,
+              is_error: true,
+              result: { error: reason }
+            });
+            continue;
+          }
+
+          publish({ ...snapshot, status: "thinking", pendingAction: action, error: null });
+          continue;
+        }
+
         const nextState = reduceLiveEvent(snapshot, event);
         const providerFailure = event.event_type === "error"
           || (event.event_type === "interaction.status_update" && event.status === "failed");
@@ -135,7 +172,7 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
           connection = null;
           mediaStream = null;
           stopTracks(activeStream);
-          publish({ ...nextState, muted: false });
+          publish({ ...nextState, muted: false, pendingAction: null });
           return;
         }
 
@@ -181,7 +218,7 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
         }
 
         if (snapshot.status !== "error") {
-          publish({ ...snapshot, status: "disconnected", muted: false });
+          publish({ ...snapshot, status: "disconnected", muted: false, pendingAction: null });
         }
       }
     } catch (error) {
@@ -215,7 +252,8 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
       transcriptSource: null,
       transcriptId: null,
       error: null,
-      muted: false
+      muted: false,
+      pendingAction: null
     });
 
     let acquiredStream: MediaStreamLike | null = null;
@@ -288,7 +326,30 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
       // The microphone still must be released if the remote session has already expired.
     } finally {
       stopTracks(activeStream);
-      publish({ ...snapshot, status: "disconnected", muted: false });
+      publish({ ...snapshot, status: "disconnected", muted: false, pendingAction: null });
+    }
+  };
+
+  const respondToPendingAction = async (result: string, isError = false): Promise<void> => {
+    const action = snapshot.pendingAction;
+    const activeConnection = connection;
+    if (!action) {
+      throw new Error("There is no pending voice action to answer.");
+    }
+    if (!activeConnection || !activeConnection.send) {
+      throw new Error("The Gemini Live connection is not available to return the action result.");
+    }
+
+    await activeConnection.send({
+      event_type: "function_result",
+      call_id: action.callId,
+      name: action.name,
+      is_error: isError,
+      result: isError ? { error: result } : result
+    });
+
+    if (connection === activeConnection && snapshot.pendingAction?.callId === action.callId) {
+      publish({ ...snapshot, pendingAction: null, status: "thinking", error: null });
     }
   };
 
@@ -308,6 +369,7 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
     start,
     stop,
     setMuted,
+    respondToPendingAction,
     dispose
   };
 }
@@ -407,12 +469,17 @@ export function useGeminiLive() {
   const start = useCallback(() => controller.start(audioRef.current), [controller]);
   const stop = useCallback(() => controller.stop(), [controller]);
   const setMuted = useCallback((muted: boolean) => controller.setMuted(muted), [controller]);
+  const respondToPendingAction = useCallback(
+    (result: string, isError = false) => controller.respondToPendingAction(result, isError),
+    [controller]
+  );
 
   return {
     ...snapshot,
     audioRef,
     start,
     stop,
-    setMuted
+    setMuted,
+    respondToPendingAction
   };
 }

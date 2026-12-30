@@ -1,3 +1,6 @@
+import { PendingDesktopActionSchema } from "@/lib/contracts/chat";
+import type { PendingDesktopAction } from "@/lib/contracts/chat";
+
 export type VoiceUiStatus =
   | "idle"
   | "requesting_permission"
@@ -17,6 +20,7 @@ export type VoiceUiState = Readonly<{
   transcriptId: string | null;
   error: string | null;
   muted: boolean;
+  pendingAction: PendingDesktopAction | null;
 }>;
 
 export type GeminiLiveEvent = Readonly<{
@@ -25,11 +29,27 @@ export type GeminiLiveEvent = Readonly<{
   source?: string;
   transcript_id?: string;
   text?: string;
+  call_id?: string;
+  name?: string;
+  arguments?: unknown;
+  args?: unknown;
   error?: Readonly<{
     code?: string;
     message?: string;
   }>;
 }>;
+
+export function parseLiveDesktopAction(event: GeminiLiveEvent): PendingDesktopAction | null {
+  if (event.event_type !== "function_call") return null;
+
+  const parsed = PendingDesktopActionSchema.safeParse({
+    callId: event.call_id,
+    name: event.name,
+    arguments: event.arguments ?? event.args
+  });
+
+  return parsed.success ? parsed.data : null;
+}
 
 export function createInitialVoiceState(): VoiceUiState {
   return {
@@ -38,7 +58,8 @@ export function createInitialVoiceState(): VoiceUiState {
     transcriptSource: null,
     transcriptId: null,
     error: null,
-    muted: false
+    muted: false,
+    pendingAction: null
   };
 }
 
@@ -57,6 +78,13 @@ export function reduceLiveEvent(
     case "interaction.connected":
       return { ...current, status: "listening", error: null };
 
+    case "function_call": {
+      const pendingAction = parseLiveDesktopAction(event);
+      return pendingAction
+        ? { ...current, status: "thinking", pendingAction, error: null }
+        : { ...current, status: "thinking" };
+    }
+
     case "interaction.status_update":
       switch (event.status) {
         case "in_progress":
@@ -65,10 +93,10 @@ export function reduceLiveEvent(
         case "idle":
           return { ...current, status: "listening", error: null };
         case "failed":
-          return { ...current, status: "error", error: "Gemini Live reported a session failure." };
+          return { ...current, status: "error", error: "Gemini Live reported a session failure.", pendingAction: null };
         case "completed":
         case "cancelled":
-          return { ...current, status: "disconnected" };
+          return { ...current, status: "disconnected", pendingAction: null };
         default:
           return current;
       }
@@ -105,7 +133,6 @@ export function reduceLiveEvent(
       return { ...current, status: "speaking" };
 
     case "output.audio.stop":
-      // On Gemini Live 1, wait for status_update: idle before returning to listening.
       return current;
 
     case "output.interrupted":
@@ -116,14 +143,14 @@ export function reduceLiveEvent(
 
     case "interaction.completed":
     case "interaction.cancelled":
-      return { ...current, status: "disconnected" };
+      return { ...current, status: "disconnected", pendingAction: null };
 
     case "error": {
       const code = event.error?.code;
       const message = code
         ? `Gemini Live error: ${code}`
         : event.error?.message || "Gemini Live connection error.";
-      return { ...current, status: "error", error: message };
+      return { ...current, status: "error", error: message, pendingAction: null };
     }
 
     default:

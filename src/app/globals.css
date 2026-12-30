@@ -674,3 +674,54 @@ button, input { font: inherit; }
 .chat-action-confirmation .chat-cancel {
   min-width: 110px;
 }
+
+
+.voice-action-confirmation {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  width: min(100%, 340px);
+  margin-top: 15px;
+  padding: 14px 15px;
+  border: 1px solid rgba(240,199,121,.34);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(240,199,121,.1), var(--surface));
+  text-align: center;
+}
+.voice-action-confirmation__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--amber);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+.voice-action-confirmation h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+.voice-action-confirmation p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 10px;
+  line-height: 1.6;
+}
+.voice-action-confirmation__pairing {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 10px;
+}
+.voice-action-confirmation__pairing a {
+  color: var(--cyan);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.voice-action-confirmation .voice-button {
+  min-height: 36px;
+}

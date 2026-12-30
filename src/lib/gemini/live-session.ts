@@ -1,9 +1,11 @@
+import { OPEN_SUPPORTED_APP_TOOL } from "./desktop-actions";
 import { JARVIS_SYSTEM_INSTRUCTION } from "./system-instruction";
 
 export type LiveInteractionCreateParameters = Readonly<{
   model: string;
   store: false;
   system_instruction: string;
+  tools: readonly Readonly<Record<string, unknown>>[];
   generation_config: Readonly<{
     thinking_level: "low";
     speech_config: readonly Readonly<{
@@ -38,6 +40,7 @@ export type LiveSessionCredentials = Readonly<{
 /**
  * Creates a non-stored Gemini Live interaction and mints its short-lived,
  * interaction-scoped browser token. The permanent API key never leaves the server.
+ * The only desktop tool is a proposal: the browser must confirm it before launch.
  */
 export async function createLiveSessionWithClient(
   client: LiveInteractionsClient,
@@ -47,6 +50,7 @@ export async function createLiveSessionWithClient(
     model,
     store: false,
     system_instruction: JARVIS_SYSTEM_INSTRUCTION,
+    tools: [OPEN_SUPPORTED_APP_TOOL],
     generation_config: {
       thinking_level: "low",
       speech_config: [{ voice: "Fola", language: "en-US" }]

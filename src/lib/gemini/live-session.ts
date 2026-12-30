@@ -13,11 +13,6 @@ export type LiveInteractionCreateParameters = Readonly<{
       language: string;
     }>[];
   }>;
-  api_version: "v1beta";
-}>;
-
-export type LiveAuthTokenCreateParameters = Readonly<{
-  api_version: "v1beta";
 }>;
 
 export type LiveInteractionsClient = Readonly<{
@@ -25,8 +20,7 @@ export type LiveInteractionsClient = Readonly<{
     create: (parameters: LiveInteractionCreateParameters) => Promise<Readonly<{ id: string }>>;
     authTokens: Readonly<{
       create: (
-        interactionId: string,
-        parameters: LiveAuthTokenCreateParameters
+        interactionId: string
       ) => Promise<Readonly<{ auth_token: string }>>;
     }>;
   }>;
@@ -54,18 +48,14 @@ export async function createLiveSessionWithClient(
     generation_config: {
       thinking_level: "low",
       speech_config: [{ voice: "Charon", language: "en-US" }]
-    },
-    api_version: "v1beta"
+    }
   });
 
   if (!interaction.id) {
     throw new Error("Gemini did not return a Live interaction ID.");
   }
 
-  const token = await client.interactions.authTokens.create(
-    interaction.id,
-    { api_version: "v1beta" }
-  );
+  const token = await client.interactions.authTokens.create(interaction.id);
 
   if (!token.auth_token) {
     throw new Error("Gemini did not return a Live interaction token.");

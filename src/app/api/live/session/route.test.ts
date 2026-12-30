@@ -120,4 +120,32 @@ describe("POST /api/live/session", () => {
     expect(body).not.toContain("server-only-key");
     expect(body).not.toContain("Google rejected");
   });
+  it("rejects cross-origin requests before minting a Live token", async () => {
+    let calls = 0;
+    const handler = createLiveSessionPostHandler({
+      getApiKey: () => "server-only-key",
+      getModel: () => "gemini-live-1",
+      createSession: async () => {
+        calls += 1;
+        return {
+          interactionId: "live_interaction_123",
+          authToken: "temporary-token"
+        };
+      }
+    });
+
+    const crossOriginRequest = new Request("http://localhost/api/live/session", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: "https://untrusted.example"
+      },
+      body: "{}"
+    });
+    const response = await handler(crossOriginRequest);
+
+    expect(response.status).toBe(403);
+    expect(calls).toBe(0);
+  });
+
 });

@@ -37,6 +37,17 @@ export function createLiveSessionPostHandler(dependencies: LiveSessionPostDepend
       return jsonResponse({ error: "Method not allowed." }, 405);
     }
 
+    const origin = request.headers.get("origin");
+    if (origin) {
+      try {
+        if (new URL(origin).origin !== new URL(request.url).origin) {
+          return jsonResponse({ error: "Cross-origin Live session requests are not allowed." }, 403);
+        }
+      } catch {
+        return jsonResponse({ error: "Invalid request origin." }, 403);
+      }
+    }
+
     const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
     if (contentType !== "application/json") {
       return jsonResponse({ error: "Content-Type must be application/json." }, 415);

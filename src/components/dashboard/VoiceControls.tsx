@@ -6,8 +6,8 @@ import { CheckCircle2, LoaderCircle, Mic, MicOff, PhoneOff, ShieldCheck, X } fro
 import { JarvisOrb } from "@/components/orb/JarvisOrb";
 import type { OrbState } from "@/components/orb/OrbState";
 import { useGeminiLive } from "@/features/voice/useGeminiLive";
+import { performConfirmedVoiceDesktopAction } from "@/features/voice/voice-desktop-action";
 import { useTaskContext } from "@/features/tasks/TaskProvider";
-import { openCompanionApp } from "@/features/companion/companion-client";
 import type { AppId } from "@/features/companion/types";
 
 const statusCopy = {
@@ -81,31 +81,28 @@ export function VoiceControls() {
     transitionTask(task.id, "running", "The browser is contacting the paired Windows companion.");
 
     try {
-      const opened = await openCompanionApp({
+      const result = await performConfirmedVoiceDesktopAction({
         appId: action.arguments.appId,
-        token: companionToken
+        token: companionToken,
+        respond: (message, isError = false) => voice.respondToPendingAction(message, isError)
       });
-      const result = opened.status === "already_running"
-        ? `${appName} was already running.`
-        : `${appName} was opened successfully.`;
 
-      appendTaskEvent(task.id, result);
-      await voice.respondToPendingAction(result);
-      transitionTask(task.id, "completed", "The companion confirmed the app action.");
-    } catch (caught) {
-      const message = caught instanceof Error
-        ? caught.message
-        : "The Windows companion could not complete this action.";
-      appendTaskEvent(task.id, message);
-      transitionTask(task.id, "failed", "The app action did not complete.");
-
-      try {
-        await voice.respondToPendingAction(message, true);
-      } catch {
-        setActionError("The app action failed, and the voice session could not receive the error result. Restart voice before trying again.");
+      appendTaskEvent(task.id, result.message);
+      if (result.status === "completed") {
+        transitionTask(task.id, "completed", "The Windows companion confirmed the app action.");
+      } else {
+        transitionTask(task.id, "failed", "The Windows companion could not complete the app action.");
       }
 
-      setActionError(message);
+      if (result.replyError) {
+        setActionError(
+          result.status === "completed"
+            ? `The app was opened, but Gemini Live could not receive the result: ${result.replyError}`
+            : `The app action failed, and Gemini Live could not receive the error result: ${result.replyError}`
+        );
+      } else if (result.status === "failed") {
+        setActionError(result.message);
+      }
     } finally {
       setActionBusy(false);
     }

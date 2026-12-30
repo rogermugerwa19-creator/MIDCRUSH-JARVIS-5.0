@@ -19,7 +19,7 @@ describe("JARVIS agent status mapping", () => {
     ]);
   });
 
-  it("reports configured Gemini services as ready without claiming an active session", () => {
+  it("reports configured Gemini services accurately without claiming an active session", () => {
     const agents = deriveAgentStatuses({
       textConfigured: true,
       liveConfigured: true,
@@ -28,8 +28,8 @@ describe("JARVIS agent status mapping", () => {
       pendingApprovalCount: 0
     });
 
-    expect(agents[0]).toMatchObject({ status: "Ready", detail: "Server configuration present" });
-    expect(agents[1]).toMatchObject({ status: "Ready", detail: "Live configuration present" });
+    expect(agents[0]).toMatchObject({ status: "Configured", detail: "Server configuration present" });
+    expect(agents[1]).toMatchObject({ status: "Configured", detail: "Live configuration present" });
   });
 
   it.each([

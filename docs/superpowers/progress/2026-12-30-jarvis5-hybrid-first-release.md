@@ -83,3 +83,14 @@
 - The voice panel shows a confirmation card. After the user's click it calls the loopback companion directly, records a task result, and replies with `function_result` over the same Live connection. Decline also returns a cancellation result without launching an app.
 - Tests were added first for Live event parsing, supported/unsupported function calls, no execution before confirmation, function-result delivery, and Live session tool registration.
 - **Verification still pending:** the latest implementation commit `72a6bf01283df08e1e82bc4fb72097b7dace36f6` has GitHub Actions run `52849275622` queued. Do not mark this voice-action slice or Task 6 done until the current branch's unit tests, production build, full Playwright suite, companion tests, and dependency audit pass.
+
+
+## Phase Two — Task 7: Live Agents control room — IMPLEMENTED, VERIFICATION PENDING
+
+- Added a pure agent-state model for four real modules: Gemini reasoning, Gemini Live voice, Windows companion, and task orchestrator.
+- Gemini statuses derive only from server-side environment configuration booleans; the page never receives or renders secret values and does not label a configured service as a live session.
+- Windows companion status comes from the shared paired-device state; task/approval status comes from the current task and approval stores.
+- Replaced the Agents placeholder with a reference-inspired module dashboard, responsive topology graph, task/approval metrics, and recent real task activity. The graph is explicitly a state map and does not invent telemetry.
+- Added unit tests for missing/configured Gemini settings, all companion states, active tasks, and pending approvals; added a Playwright test for the module cards, truthful setup statuses, graph, and mobile width.
+- Browser test selectors were aligned to the actual heading and duplicate module labels.
+- **Verification pending:** the new Agent screen, its tests, full production build, full Playwright suite, companion tests, and npm audit must all pass on the exact current branch head before this phase task is marked done.

@@ -10,7 +10,7 @@ def test_companion_health_endpoint_returns_expected_payload() -> None:
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(
             transport=transport,
-            base_url="http://testserver",
+            base_url="http://localhost",
         ) as client:
             return await client.get("/v1/health")
 

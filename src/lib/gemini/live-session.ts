@@ -53,7 +53,7 @@ export async function createLiveSessionWithClient(
     tools: [OPEN_SUPPORTED_APP_TOOL],
     generation_config: {
       thinking_level: "low",
-      speech_config: [{ voice: "Fola", language: "en-US" }]
+      speech_config: [{ voice: "Charon", language: "en-US" }]
     },
     api_version: "v1beta"
   });

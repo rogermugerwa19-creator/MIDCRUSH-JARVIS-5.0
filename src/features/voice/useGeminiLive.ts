@@ -99,7 +99,13 @@ export function createGeminiLiveController(dependencies: GeminiLiveControllerDep
     connection = null;
     mediaStream = null;
     stopTracks(stream);
-    publish({ ...snapshot, status: "error", error: errorMessage(error), muted: false });
+    publish({
+      ...snapshot,
+      status: "error",
+      error: errorMessage(error),
+      muted: false,
+      pendingAction: null
+    });
   };
 
   const consumeEvents = async (

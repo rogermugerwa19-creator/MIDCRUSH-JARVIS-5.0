@@ -12,4 +12,10 @@
 - RED: web health test failed to import `src/app/api/health/route` because the route did not exist (GitHub Actions run 52830707274, web job).
 - GREEN implementation added: `companion/jarvis_companion/api.py` and `main.py` (loopback host 127.0.0.1, port 8765).
 - GREEN implementation added: `src/app/api/health/route.ts`.
-- Task 1 completion is pending the next CI run on the implementation commit. Do not mark complete until both test jobs pass.
+- Task 1 remains open until the production dashboard build and companion suite are verified with Task 2's final CI run.
+
+## Task 2 — reference-inspired dashboard shell
+
+- RED: after enabling TSX discovery, GitHub Actions run 52835504522 failed because `AppShell` and `JarvisOrb` were not implemented; the existing web health test still passed (1 pass, 4 component test files failed to load expected missing modules).
+- Test discovery correction: Vitest's original `src/**/*.test.ts` pattern excluded the planned TSX component tests. The config now includes both `.test.ts` and `.test.tsx` files; the canonical new unit tests use `.test.ts` files.
+- Implementation scope includes the required Next.js root layout, production browser-test configuration, and explicit pending states so preview pages do not imply unavailable Gemini services or app connectors are already working.

@@ -23,8 +23,14 @@ jobs:
           node-version: 22
       - name: Install web dependencies
         run: npm install
-      - name: Run web tests
+      - name: Run unit tests
         run: npm test
+      - name: Build production dashboard
+        run: npm run build
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run dashboard browser smoke tests
+        run: npm run test:e2e -- --grep "dashboard navigation"
       - name: Audit JavaScript dependencies
         run: npm audit --audit-level=high
         continue-on-error: true

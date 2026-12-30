@@ -9,6 +9,10 @@ A Gemini-powered hybrid desktop assistant inspired by the JARVIS demonstration s
 - Windows companion: a separate local service for narrowly allowlisted desktop actions.
 - Security: the permanent Gemini API key stays on the server; sensitive actions require explicit confirmation.
 
+## Dashboard
+
+The first dashboard shell includes Overview, Agents, Workflows, Connections, Tasks, History, and Settings. It includes a five-state JARVIS orb visualizer and dark/light themes. Integration statuses remain marked as pending until the real Gemini and companion services are connected.
+
 ## Development
 
 The approved design and first-release implementation plan are in `docs/superpowers/`.
@@ -17,6 +21,8 @@ The approved design and first-release implementation plan are in `docs/superpowe
 - `npm run dev`
 - `npm test`
 - `npm run build`
+- `npx playwright install chromium`
+- `npm run test:e2e`
 
 Windows companion:
 

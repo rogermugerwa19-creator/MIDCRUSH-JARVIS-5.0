@@ -1,0 +1,61 @@
+# ── MIDCRUSH-JARVIS 5.0 — ignored local state & secrets ───────────────────────
+
+# ── Secrets (NEVER commit) ────────────────────────────────────────────────────
+config/api_keys.json
+engine/config/api_keys.json
+engine/config/certs/
+engine/config/whatsapp_web/
+config/certs/
+config/whatsapp_web/
+**/token*.json
+**/client_secret*.json
+*credentials*.json
+.env
+.env.*
+!.env.example
+
+# ── Personal & runtime data ───────────────────────────────────────────────────
+engine/memory/long_term.json
+engine/memory/*.db
+engine/data/
+engine/uploads/
+memory/long_term.json
+memory/*.db
+data/
+uploads/
+*.db
+*.db-shm
+*.db-wal
+*.log
+logs/
+downloads/
+screenshots/
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+ENV/
+
+# ── Node / Vite / Tauri ───────────────────────────────────────────────────────
+node_modules/
+apps/desktop/node_modules/
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
+*.tsbuildinfo
+
+# ── Editors & OS ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

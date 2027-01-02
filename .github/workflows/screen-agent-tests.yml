@@ -1,0 +1,182 @@
+name: Windows desktop and action regression tests
+
+on:
+  push:
+    branches:
+      - main
+      - upgrade/screen-control-integration
+      - upgrade/task-scheduler-reliability
+      - integration/mainline-reconcile
+  pull_request:
+    branches:
+      - main
+      - upgrade/screen-control-integration
+
+permissions:
+  contents: read
+
+jobs:
+  windows-regression-tests:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install browser-control import dependency
+        run: python -m pip install playwright requests
+
+      - name: Compile desktop pointer, browser debugger and screen modules
+        run: python -m py_compile main.py gui/overlays.py gui/window.py memory/config_manager.py core/secretstore.py core/gemini.py actions/desktop.py actions/dev_agent.py actions/code_helper.py actions/file_processor.py tools/test_task_web_security.py tools/test_workspace_background.py tools/test_gemini_key_protection.py tools/test_jira_plugin.py core/pointer_feedback.py core/screen_agent.py core/screenview.py core/screenact.py core/routines/engine.py core/routines/desktop.py tools/test_workspace_task_ui.py tools/test_browser_target_selection.py core/computer_use.py tools/test_screen_agent.py tools/test_screen_state_digest.py tools/test_wait_for_control.py tools/test_computer_use.py tools/test_mini_orb_audio_bridge.py core/tasks/web.py core/tasks/desktop.py core/tasks/engine.py core/tasks/research.py actions/background_tasks.py tools/test_task_pause_resume.py tools/test_task_tool_call_dedupe.py actions/computer_control.py actions/browser_control.py actions/browser_debugger.py actions/diagnostics.py actions/open_app.py actions/self_repair.py tools/test_self_repair.py tools/test_diagnostics.py tools/test_browser_debugger.py tools/test_diagnostics_permission.py tools/test_workspace_task_ui.py actions/send_message.py core/plugin_loader.py plugins/google_workspace.py plugins/gmail_control.py plugins/calendar_control.py plugins/github.py plugins/_secure_store.py plugins/_whatsapp_core.py plugins/whatsapp_personal.py plugins/telegram.py plugins/discord.py plugins/phone_companion.py plugins/notes_vault.py plugins/repository_hub.py plugins/supabase.py plugins/jira.py plugins/azure_devops.py plugins/forgejo.py tools/test_repository_hub.py tools/test_supabase_plugin.py tools/test_azure_devops_plugin.py tools/test_forgejo_plugin.py tools/test_notes_vault.py tools/test_phone_companion.py tools/test_send_message_routes.py tools/test_google_workspace.py tools/test_gmail_control.py tools/test_calendar_control.py tools/test_plugin_argument_validation.py tools/test_github_plugin.py tools/test_secure_plugin_store.py tools/test_whatsapp_personal.py tools/test_telegram_plugin.py tools/test_discord_plugin.py
+
+      - name: Run Google Workspace connector tests early
+        run: python tools/test_google_workspace.py
+
+      - name: Run Gmail shared Google Workspace tests
+        run: python tools/test_gmail_control.py
+
+      - name: Run Calendar shared Google Workspace tests
+        run: python tools/test_calendar_control.py
+
+      - name: Run plugin argument validation tests
+        run: python tools/test_plugin_argument_validation.py
+
+      - name: Run local Notes Vault tests
+        run: python tools/test_notes_vault.py
+
+      - name: Run 64-bit Windows window-handle tests
+        run: python tools/test_windows_window_handles.py
+
+      - name: Run pointer feedback bridge tests
+        run: python tools/test_pointer_feedback.py
+      - name: Run clipboard restoration tests
+        run: python tools/test_clipboard_restore.py
+      - name: Run partial text-input tests
+        run: python tools/test_partial_text_input.py
+      - name: Run field-readback focus safety tests
+        run: python tools/test_field_readback_focus.py
+      - name: Run clear-first typing safety tests
+        run: python tools/test_clear_first.py
+
+      - name: Run modifier cleanup tests
+        run: python tools/test_modifier_cleanup.py
+
+      - name: Run keyboard dispatch tests
+        run: python tools/test_keyboard_dispatch.py
+
+      - name: Run mouse drag cleanup tests
+        run: python tools/test_drag_cleanup.py
+
+      - name: Run mouse click cleanup tests
+        run: python tools/test_mouse_click_cleanup.py
+
+      - name: Run scroll validation tests
+        run: python tools/test_scroll_validation.py
+      - name: Run computer-control integration tests
+        run: python tools/test_computer_control_screenact.py
+
+      - name: Run mini orb audio and animation bridge tests
+        run: python tools/test_mini_orb_audio_bridge.py
+
+      - name: Run native Windows window-focus tests
+        run: python tools/test_native_window_focus.py
+
+      - name: Run screen-agent safety tests
+        run: python tools/test_screen_agent.py
+
+      - name: Run screen state digest regression tests
+        run: python tools/test_screen_state_digest.py
+
+      - name: Run wait-for-control regression tests
+        run: python tools/test_wait_for_control.py
+
+      - name: Run app-scoped computer permission tests
+        run: python tools/test_computer_use.py
+
+      - name: Run explicit browser and app diagnostics tests
+        run: python tools/test_diagnostics.py
+
+      - name: Run native app-debug tests
+        run: python tools/test_native_app_debug.py
+
+      - name: Run native browser debug and recovery tests
+        run: python tools/test_native_browser_recovery.py
+
+      - name: Run diagnostics app-permission tests
+        run: python tools/test_diagnostics_permission.py
+
+      - name: Run JERVIS self-troubleshooting tests
+        run: python tools/test_self_repair.py
+
+      - name: Run Workspace task progress UI tests
+        run: python tools/test_workspace_task_ui.py
+
+      - name: Run browser target-selection tests
+        run: python tools/test_browser_target_selection.py
+
+      - name: Run action argument validation tests
+        run: python tools/test_action_argument_validation.py
+
+      - name: Run action approval tests
+        run: python tools/test_action_approval.py
+
+      - name: Run file deletion approval tests
+        run: python tools/test_file_deletion_approval.py
+
+
+      - name: Run GitHub connector tests
+        run: python tools/test_github_plugin.py
+
+      - name: Run GitLab and Bitbucket repository hub tests
+        run: python tools/test_repository_hub.py
+
+      - name: Run Supabase connector tests
+        run: python tools/test_supabase_plugin.py
+
+      - name: Run Jira Cloud connector tests
+        run: python tools/test_jira_plugin.py
+
+      - name: Run background web-fetch security tests
+        run: python tools/test_task_web_security.py tools/test_workspace_background.py tools/test_gemini_key_protection.py
+
+      - name: Run persistent Workspace research tests
+        run: python tools/test_workspace_background.py
+      - name: Run background task pause and resume tests
+        run: python tools/test_task_pause_resume.py
+
+      - name: Run background task tool-call deduplication tests
+        run: python tools/test_task_tool_call_dedupe.py
+
+      - name: Run background task scheduler reliability tests
+        run: python tools/test_task_scheduler_reliability.py
+
+      - name: Run Gemini API-key protection tests
+        run: python tools/test_gemini_key_protection.py
+
+      - name: Run Azure DevOps connector tests
+        run: python tools/test_azure_devops_plugin.py
+
+      - name: Run Forgejo and Gitea connector tests
+        run: python tools/test_forgejo_plugin.py
+
+      - name: Run secure plugin credential tests
+        run: python tools/test_secure_plugin_store.py
+
+      - name: Run WhatsApp Personal driver safety tests
+        run: python tools/test_whatsapp_personal.py
+
+      - name: Run Telegram bot connector tests
+        run: python tools/test_telegram_plugin.py
+
+      - name: Run Discord bot connector tests
+        run: python tools/test_discord_plugin.py
+
+      - name: Run Phone Companion connector tests
+        run: python tools/test_phone_companion.py
+
+      - name: Run messaging route dependency tests
+        run: python tools/test_send_message_routes.py

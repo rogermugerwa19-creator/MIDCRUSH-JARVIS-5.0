@@ -1,0 +1,127 @@
+name: Python validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile changed application modules
+        run: |
+          python -m py_compile \
+            actions/computer_control.py \
+            actions/browser_control.py \
+            actions/browser_debugger.py \
+            actions/blogger_movie_post.py \
+            tests/test_blogger_movie_post.py \
+            actions/diagnostics.py \
+            tools/test_browser_debugger.py \
+            tests/test_screen_read.py \
+            actions/file_controller.py \
+            core/screenact.py \
+            gui/overlays.py \
+            gui/window.py \
+            actions/open_app.py \
+            core/routines/engine.py \
+            core/routines/desktop.py \
+            main.py \
+            plugins/_whatsapp_core.py \
+            plugins/whatsapp_control.py \
+            core/plugin_loader.py \
+            plugins/google_workspace.py \
+            tools/test_gmail_control.py \
+            plugins/calendar_control.py \
+            tools/test_calendar_control.py \
+            tools/test_plugin_argument_validation.py \
+            actions/send_message.py \
+            plugins/_google_core.py \
+            plugins/gmail_control.py \
+            plugins/github_control.py \
+            plugins/supabase_control.py \
+            tests/test_existing_browser_routing.py \
+            tests/test_chrome_foreground_matching.py \
+            tests/test_duplicate_file_scanner.py \
+            tests/test_cursor_observer.py \
+            tests/test_mouse_move_verification.py \
+            tests/test_native_window_focus.py
+
+      - name: Test existing-browser routing
+        run: python -m unittest discover -s tests -p "test_*.py"
+
+      - name: Test web image search
+        run: python tools/test_web_search_images.py
+
+      - name: Test native browser DevTools diagnostics
+        run: python tools/test_browser_debugger.py
+
+      - name: Validate plugin declarations
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+
+          plugins_dir = Path("plugins")
+          seen = set()
+          required = {
+              "gmail_control",
+              "calendar_control",
+              "whatsapp_control",
+              "github_control",
+              "supabase_control",
+          }
+
+          for path in sorted(plugins_dir.glob("*.py")):
+              if path.name.startswith("_"):
+                  continue
+
+              tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+              plugin_value = None
+              has_run = any(
+                  isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                  and node.name == "run"
+                  for node in tree.body
+              )
+              for node in tree.body:
+                  if isinstance(node, ast.Assign) and any(
+                      isinstance(target, ast.Name) and target.id == "PLUGIN"
+                      for target in node.targets
+                  ):
+                      plugin_value = ast.literal_eval(node.value)
+                      break
+
+              if not isinstance(plugin_value, dict):
+                  raise SystemExit(f"{path}: missing static PLUGIN dictionary")
+              name = plugin_value.get("name")
+              if name != path.stem:
+                  raise SystemExit(
+                      f"{path}: PLUGIN name {name!r} does not match filename"
+                  )
+              if not has_run:
+                  raise SystemExit(f"{path}: missing run(parameters, ...) function")
+              if name in seen:
+                  raise SystemExit(f"duplicate plugin name: {name}")
+              seen.add(name)
+
+          missing = required - seen
+          if missing:
+              raise SystemExit(f"required plugins missing: {sorted(missing)}")
+
+          print(f"Validated {len(seen)} plugin declarations.")
+          PY
